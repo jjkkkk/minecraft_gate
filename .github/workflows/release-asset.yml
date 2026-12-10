@@ -1,0 +1,33 @@
+name: Attach CharacterGate package
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: CharacterGate release tag
+        required: true
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Upload and verify the tagged package
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^charactergate-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]
+          version=${BASH_REMATCH[1]}
+          name="CharacterGate-$version-Paper26.2.zip"
+          gh api "repos/$GH_REPO/contents/releases/$name?ref=$TAG" --jq .content | base64 -d > "$name"
+          unzip -tq "$name"
+          if ! gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fx "$name" >/dev/null; then
+            gh release upload "$TAG" "$name"
+          fi
+          gh release download "$TAG" --pattern "$name" --dir verified
+          cmp "$name" "verified/$name"
