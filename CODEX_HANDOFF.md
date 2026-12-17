@@ -1,0 +1,12 @@
+# CharacterGate 인수인계
+
+- 프로젝트 정보 — [jjkkkk/minecraft_gate](https://github.com/jjkkkk/minecraft_gate), main. Java 25, Paper 26.2 빌드 135, Fabric 26.2.
+- 현재 버전 — [2.7.8 공개 릴리스](https://github.com/jjkkkk/minecraft_gate/releases/tag/charactergate-v2.7.8). 서버 plugins에 Gate 2.7.8과 CustomEnchants 2.1.2-ko.9, 클라이언트 mods에 CharacterMap 1.6.5. 설치 ZIP 다운로드와 원본 일치 확인. 별도 전체 소스 ZIP 없음.
+- 주요 기능 — 배낭 6단계, 모듈 강화·필터·회수, 채굴 전환, 인벤토리 정렬·잠금·이동, 이동석과 지도 연동.
+- 소스 구조 — 현재 releases/에 기존 ZIP, .github/workflows/release-asset.yml에 태그별 업로드 절차가 있다. 기존 ZIP 경로에 의존하므로 배포 전환 전 삭제하지 않는다. 전체 소스는 GitHub에 없다. 기존 클라우드가 남아 있다면 /workspace/work/v278 아래 gate/Backpacks.java(서버), MiningGesture.java(채굴), cgmap/(클라이언트), Sprites.java(아이콘), probe/Verify.java(테스트), pack.py(이전 JAR에 변경 클래스 병합)를 확인한다. 개발 ZIP은 변경분 중심이며 독립 빌드용 전체 소스로 간주하지 않는다.
+- 변경 내역 — [CHANGELOG.md](CHANGELOG.md). 최근 작업은 관리 문서 도입만 수행했다.
+- 검증 결과 — 2.7.8 당시 Paper에서 배낭 5단계, 모듈 50개 조합, 두 페이지·설정 보존과 재시작, 사망 회수, 잠금·정렬·엔더 상자 이동, 채굴 추가 마모 없음, 서버 전송 경로 통과. JourneyMap 6.0.11과 6.0.12 대상 컴파일 통과.
+- 알려진 문제 — Windows 입력과 실제 클라이언트 화면은 [BUGS.md](BUGS.md) 참조. 서버 전송 성공만으로 실제 표시 성공을 판단하지 않는다.
+- 제작 예정 목록 — [ROADMAP.md](ROADMAP.md)의 R01~R04와 V01.
+- 사용자 요구사항 — B키 호버, 웅크려 허공 우클릭 채굴 전환, 강화 시 데이터 보존, 완전 공허 회수 실패 시 소실, 기본 자석 반경 4, 캐릭터별 36칸 잠금 유지. 운영 서버 직접 수정 금지.
+- 다음 작업 — 신규 버전 미승인. 제작 요청 시 최신 GitHub 문서와 대화를 합쳐 명세를 제시하고 확인을 기다린다. 전체 소스 확보와 재현 가능한 빌드 확인을 우선 추천한다.
