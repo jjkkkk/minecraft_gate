@@ -1,6 +1,8 @@
 # CharacterGate 인수인계
 
 ## 2.9.0 · [요청 #4](https://github.com/jjkkkk/minecraft_gate/issues/4)
+[PR #5](https://github.com/jjkkkk/minecraft_gate/pull/5) 병합 6390f02. [2.9.0 배포](https://github.com/jjkkkk/minecraft_gate/releases/tag/charactergate-v2.9.0), Actions 50990613448 첨부. 다시 내려받아 원본과 일치 및 압축 무결성 확인. 운영 미변경.
+
 기준 8bab33f 및 R01 52999d9, R04 4ddef99 포함. 제작·병합·배포 승인. 운영 서버 제외. 메모장 #1 마지막 확인 댓글 7863517033. 타 프로젝트 변경 없음.
 Backpacks.java에서 item_id, counts, favorite-pack과 다중 수집 처리. InputSupport와 KeyboardAccess에서 물리 키 보완. INSTALL.md에 조작과 복원 방법 기록. 대용량 적용 뒤 이전 JAR만 설치 금지.
 Paper 26.2-135 14묶음, 설치 도구 6건. Fabric API 0.161.2, JourneyMap 6.0.12, REI 26.2.820, JEI 30.48.0.244, Architectury 21.2.14 및 21.2.15 컴파일. 미검증 범위 BUGS.md 참조. 다음은 V01 실기 및 R14 레지스트리 제약 검토. 추가 제작 미승인.
