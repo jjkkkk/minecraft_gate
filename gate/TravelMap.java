@@ -38,8 +38,10 @@ PluginMessageListener {
     final Map<UUID, Visit> visits = new HashMap<UUID, Visit>();
     final Gate g;
 
+    final Policies policies;
     TravelMap(Gate gate) {
         this.g = gate;
+        policies=new Policies(gate);
         Messenger messenger = gate.getServer().getMessenger();
         messenger.registerOutgoingPluginChannel((Plugin)gate, CHANNEL);
         messenger.registerIncomingPluginChannel((Plugin)gate, CHANNEL, (PluginMessageListener)this);
@@ -72,6 +74,7 @@ PluginMessageListener {
 
     public void onPluginMessageReceived(String string, Player player, byte[] byArray) {
         int n;
+        if(byArray.length<=128){String line=new String(byArray,StandardCharsets.UTF_8);if(line.startsWith("policy211 ")){policies.accept(player,line);return;}}
         if (byArray.length > 64) {
             return;
         }

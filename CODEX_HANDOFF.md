@@ -1,5 +1,10 @@
 # CharacterGate 인수인계
 
+## 2.11.0 · [이슈 #8](https://github.com/jjkkkk/minecraft_gate/issues/8) · [PR #9](https://github.com/jjkkkk/minecraft_gate/pull/9) · [릴리스](https://github.com/jjkkkk/minecraft_gate/releases/tag/charactergate-v2.11.0)
+jjkkkk/minecraft_gate, feature/2110, JDK 25, Paper/Fabric 26.2. 기본 A01~A13 제작·병합·공개 승인. 선택 제안 4건 및 운영 변경 제외. #1 댓글 7946167577까지 확인. Gate 2.11.0, Enchants 2.1.2-ko.12, Map 1.10.0.
+Portable은 Ax 원본과 물리 아이템 보존, Policies와 Settings·External·LiveOptions는 OP 정책과 제한된 외부 설정 연동, Grid는 합산과 슬롯 표시, TravelView는 이동석 지도, addon/Enchant와 Reward는 잔불과 마법책 담당. 설치 전 INSTALL.md 확인. 승인받은 기본 동작 중 Ax 원본 접근은 읽기 전용으로 제한했다.
+H2/SQLite 각각 23묶음, 클라이언트 계산 및 설치 도구 검증은 BUGS.md 참조. 다음은 운영 복사본·클라이언트 실기 확인, 추가 개발 승인 대기. 다른 프로젝트 변경 없음.
+
 ## 2.10.0 · [제작 #6](https://github.com/jjkkkk/minecraft_gate/issues/6) · [배포](https://github.com/jjkkkk/minecraft_gate/releases/tag/charactergate-v2.10.0)
 jjkkkk/minecraft_gate, JDK 25. Gate 2.10.0, CharacterMap 1.9.0, CustomEnchants 2.1.2-ko.11 유지. R18~R22·R24·P01·P12·P13 및 선택 1·4·9·10 제작과 검증 후 병합·공개 승인. 운영 서버 변경 없음.
 

@@ -39,6 +39,7 @@ public final class BackpackKey implements ClientModInitializer {
    public void onInitializeClient() {
       ClientTickEvents.END_CLIENT_TICK.register(this::fit);
       Glow.init();
+      External.init();ClientTickEvents.END_CLIENT_TICK.register(mc->External.tick());
       open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.charactermap.open_backpack", 66, Category.INVENTORY));
       ClientTickEvents.END_CLIENT_TICK.register((EndTick)var0 -> {
          InputSupport.tick(var0);
@@ -60,7 +61,7 @@ public final class BackpackKey implements ClientModInitializer {
          Minecraft var2 = Minecraft.getInstance();
          if (open != null && open.matches(var0) && var2.player != null && var1 != null && var1.container == var2.player.getInventory() && var1.hasItem()) {
             int var3 = var1.getContainerSlot();
-            return (var3 < 0 || var3 >= 36) && var3 != 40 ? false : isBackpack(var1.getItem()) && send(var2, " slot " + var3);
+            return (var3 < 0 || var3 >= 36) && var3 != 40 ? false : (isBackpack(var1.getItem()) || var1.getItem().getItem() instanceof net.minecraft.world.item.BlockItem block && block.getBlock() instanceof net.minecraft.world.level.block.ShulkerBoxBlock) && send(var2, " slot " + var3);
          } else {
             return false;
          }

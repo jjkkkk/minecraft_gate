@@ -1,5 +1,19 @@
 # 변경 기록
 
+## CharacterGate 2.11.0 · 셜커 통합과 설정 관리
+
+- 서버 Paper 26.2에 CharacterGate 2.11.0 및 CustomEnchants 2.1.2-ko.12, 클라이언트 Fabric 26.2에 CharacterMap 1.10.0을 설치한다.
+- 배낭과 셜커는 소지품 우클릭 또는 호버 B로 열고, 웅크린 채 블록 우클릭으로 설치한다. 정렬·이동과 합산/슬롯 미리보기를 지원한다.
+- ESC → 서버 설정에서 개인 표시와 키를 변경한다. OP는 항목별 변경 권한을 지정한다. 외부 설정 파일 적용은 신뢰하는 서버에서만 직접 켠다.
+- 이동석 중심과 3×3·5×5 배율, 라벨 표시를 조정했다. 잔불은 방패에 새로 부여하며 기존 흉갑 효과를 유지한다. 휴식 보상에 잔불 방패를 추가하고 마법책 이름 중복을 수정했다.
+
+### 업데이트 주의
+서버를 종료한 뒤 월드·플레이어·플러그인 데이터와 Ax DB를 함께 백업한다. 기존 AxShulkers와 DB를 유지하고 복사본에서 먼저 확인한다. 원본은 셜커 위 Shift 우클릭으로 읽기 전용 조회한다. 이전 실패 시 두 저장소의 동시 사용을 막는다. AxShulkers 1.25.0의 일반 조작 일부를 Gate가 대체한다. 다른 버전과 운영 서버의 실제 데이터는 미검증이다.
+
+Paper 26.2-135, Ax 1.25.0 H2·SQLite 각각 23묶음, 설치·복구 6건과 클라이언트 계산 시험 통과. 실제 Fabric 화면·한영 키·다른 모드 조합은 추가 확인이 필요하다. 외부 파일 지원은 단순 표시 항목에 한정되며 모든 모드 설정을 강제할 수는 없다.
+
+[설치 및 복구](https://github.com/jjkkkk/minecraft_gate/blob/charactergate-v2.11.0/INSTALL.md) · [검증과 제한](https://github.com/jjkkkk/minecraft_gate/blob/charactergate-v2.11.0/BUGS.md)
+
 ## CharacterGate 2.10.0 · 별빛 지팡이와 배낭 확장
 
 - Paper 26.2 서버용 CharacterGate 2.10.0과 CustomEnchants 2.1.2-ko.11, Fabric 26.2 클라이언트용 CharacterMap 1.9.0을 포함한다.

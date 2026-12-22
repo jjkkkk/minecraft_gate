@@ -23,3 +23,12 @@ gate는 Gate, dev와 addon 및 MiningGesture.java는 Enchants, cgmap과 cafe는 
 ## 회귀 테스트
 
 PAPER_INTERNAL에 Paper 내부 서버 JAR 경로를 설정하면 Verify.jar도 별도로 빌드한다. 월드를 수정하고 서버를 종료하므로 외부 접속이 차단된 폐기용 서버에서만 테스트한다. 서버 플러그인 2개와 Verify.jar를 함께 넣고 재시작 전후 로그에서 RecoveryProbe PASS와 예외를 확인한다. 운영 환경과 배포 ZIP에는 Verify.jar를 넣지 않는다.
+
+## 2.11.0 추가 검증
+테스트 전용 Paper에 AxShulkers 1.25.0을 함께 설치하면 probe/Verify.java에서 임시 UUID를 이용한 DB 이전과 중복 차단 시험을 추가로 수행한다. 운영 데이터에서는 실행하지 않는다. H2와 SQLite 각각 서버를 종료하고 시험 설정을 바꿔 실행했다. 클라이언트 계산 검증은 빌드 후 아래와 같이 실행한다.
+
+```sh
+mkdir -p .build/ui211
+javac -proc:none -cp '.build/client:.deps/client/*' -d .build/ui211 probe/CheckClient.java probe/GridTest.java
+(cd .build && java -cp 'client:ui211:../.deps/client/*:../.deps/server/*' cgmap.GridTest)
+```

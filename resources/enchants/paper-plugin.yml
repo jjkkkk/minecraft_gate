@@ -1,5 +1,5 @@
 name: CustomEnchants
-version: '2.1.2-ko.11'
+version: '2.1.2-ko.12'
 main: dev.timca.customenchants.CustomEnchantsPlugin
 api-version: '26.2'
 description: Custom enchantments for Paper

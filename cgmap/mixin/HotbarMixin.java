@@ -28,7 +28,7 @@ abstract class HotbarMixin {
    if(data!=null)cgDot(x,y,data.copyTag().getCompoundOrEmpty("PublicBukkitValues").getByteOr("charactergate:disabled",(byte)0)==0);
    return;
   }
-  if(!stack.isEnchanted())return;
+  if(!stack.isEnchanted()||cgmap.Settings.get("badge")==0)return;
   for(var ench:stack.getEnchantments().keySet()){
    int bit=switch(ench.getRegisteredName()){
     case "customenchants:drill"->1;

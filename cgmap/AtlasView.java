@@ -163,7 +163,7 @@ public final class AtlasView implements IClientPlugin {
          new ShapeProperties().setStrokeColor(15912067).setStrokeOpacity(0.8F).setStrokeWidth(2.4F).setFillColor(15912067).setFillOpacity(0.0F),
          new MapPolygon(var3)
       );
-      var7.setLabel(var2);
+      var7.setLabel(Settings.get("labels")==2?var2:"");
       var7.setActiveUIs(new UI[]{UI.Fullscreen, UI.Minimap});
       return var7;
    }

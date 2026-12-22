@@ -138,6 +138,8 @@ final class Reward implements Listener {
    }
 
    String gearToken() {
+      var ember=Registry.ENCHANTMENT.get(new NamespacedKey("customenchants","ember"));
+      if(ember!=null&&weight(ember)>0&&ThreadLocalRandom.current().nextInt(gear.size()+1)==0)return "ember_shield";
       ArrayList<Material> var1 = new ArrayList<>(gear);
       Collections.shuffle(var1);
 
@@ -203,6 +205,11 @@ final class Reward implements Listener {
    static ItemStack book(String var0) {
       if (var0 != null && !var0.startsWith("!") && !var0.equals("?")) {
          try {
+            if (var0.equals("ember_shield")||var0.startsWith("gear:DIAMOND_CHESTPLATE|")&&var0.contains("customenchants:ember@")){
+               var e=Registry.ENCHANTMENT.get(new NamespacedKey("customenchants","ember"));
+               if(e==null)return null;
+               var shield=new ItemStack(Material.SHIELD);shield.addEnchantment(e,1);return shield;
+            }
             if (var0.startsWith("gear:")) {
                if (!customEnabled()) {
                   return null;
@@ -293,6 +300,7 @@ final class Reward implements Listener {
             return var1;
          } else if (var2.getType() != Material.ENCHANTED_BOOK) {
             return switch (var2.getType()) {
+               case SHIELD -> "잔불 방패";
                case DIAMOND_AXE -> "다이아몬드 도끼";
                case DIAMOND_BOOTS -> "다이아몬드 부츠";
                case DIAMOND_CHESTPLATE -> "다이아몬드 흉갑";

@@ -76,7 +76,7 @@ public final class Enchant implements Listener {
    final Set<Item> dropped = new HashSet<>();
    int tick;
    static final List<Component> LORE = List.of(
-      Component.text("꺼져 가는 생명에 마지막 불씨가 타오릅니다."), Component.text("치명상을 버티고 10초간 체력을 빠르게 회복합니다."), Component.text("불씨가 꺼지면 가슴보호구의 내구도는 1만 남습니다.")
+      Component.text("꺼져 가는 생명에 마지막 불씨가 타오릅니다."), Component.text("치명상을 버티고 10초간 체력을 빠르게 회복합니다."), Component.text("불씨가 꺼지면 장비의 내구도는 1만 남습니다.")
    );
 
    Enchant(JavaPlugin var1) {
@@ -111,8 +111,8 @@ public final class Enchant implements Listener {
    }
 
    public static boolean allowed(Player var0, ItemStack var1, CustomEnchant var2) {
-      if (var2 == CustomEnchant.EMBER && !chest(var1)) {
-         var0.sendMessage("잔불은 가슴보호구 전용입니다.");
+      if (var2 == CustomEnchant.EMBER && (var1==null||var1.getType()!=Material.SHIELD)) {
+         var0.sendMessage("잔불은 방패 전용입니다.");
          return false;
       } else {
          return true;
@@ -190,8 +190,15 @@ public final class Enchant implements Listener {
          if (!(var1.getFinalDamage() < var2.getHealth())
             && !this.active.containsKey(var2.getUniqueId())
             && this.plugin.getConfig().getBoolean("ember.enabled", true)) {
-            ItemStack var4 = var2.getInventory().getChestplate();
-            if (chest(var4) && has(var4, CustomEnchant.EMBER) && this.due(var4) <= 0L) {
+            var gear=var2.getInventory();
+            var slot=org.bukkit.inventory.EquipmentSlot.CHEST;
+            for(var hand:List.of(org.bukkit.inventory.EquipmentSlot.OFF_HAND,org.bukkit.inventory.EquipmentSlot.HAND)){
+               var shield=gear.getItem(hand);
+               if(shield.getType()==Material.SHIELD&&has(shield,CustomEnchant.EMBER)&&due(shield)<=0L
+                     &&shield.getItemMeta() instanceof Damageable d&&max(shield,d)-d.getDamage()>1){slot=hand;break;}
+            }
+            ItemStack var4=gear.getItem(slot);
+            if ((chest(var4)||var4.getType()==Material.SHIELD) && has(var4, CustomEnchant.EMBER) && this.due(var4) <= 0L) {
                Damageable var5 = (Damageable)var4.getItemMeta();
                if (max(var4, var5) - var5.getDamage() <= 1) {
                   return;
@@ -200,7 +207,7 @@ public final class Enchant implements Listener {
                long var6 = System.currentTimeMillis() + 10000L;
                var5.getPersistentDataContainer().set(this.end, PersistentDataType.LONG, var6);
                var4.setItemMeta(var5);
-               var2.getInventory().setChestplate(var4);
+               gear.setItem(slot,var4);
                var1.setCancelled(true);
                var2.setHealth(1.0);
                this.active.put(var2.getUniqueId(), var6);
@@ -265,6 +272,7 @@ public final class Enchant implements Listener {
          String var5 = var25.getNamespace();
          String var6 = !var5.equals("minecraft") && !var5.equals("customenchants") ? var25.toString() : var25.getKey();
          String var7 = var1.getString(var6);
+         if("ember".equals(var6)&&var7!=null)var7=var7.replace("가슴보호구 전용","방패 전용");
          if (var7 != null && !var7.isBlank()) {
             ArrayList var8 = new ArrayList();
             StringBuilder var9 = new StringBuilder();
@@ -301,6 +309,16 @@ public final class Enchant implements Listener {
       ArrayList<Component> var4 = var3 == null ? new ArrayList() : new ArrayList(var3);
       var4.removeIf(var0 -> "customenchants:book_guide".equals(var0.insertion()) || LORE.contains(var0));
 
+      boolean grouped=var2.getStoredEnchants().size()>1 && var2.getStoredEnchants().keySet().stream().allMatch(e->descriptions.containsKey(e.getKey()));
+      var flag=org.bukkit.inventory.ItemFlag.HIDE_STORED_ENCHANTS;
+      var marker=new NamespacedKey(plugin,"grouped_book");
+      var pdc=var2.getPersistentDataContainer();
+      boolean changed=false;
+      if(grouped&&!var2.hasItemFlag(flag)){
+         var2.addItemFlags(flag);pdc.set(marker,PersistentDataType.BYTE,(byte)1);changed=true;
+      }else if(!grouped&&pdc.has(marker)){
+         var2.removeItemFlags(flag);pdc.remove(marker);changed=true;
+      }
       for (Entry var5 : var2.getStoredEnchants()
          .entrySet()
          .stream()
@@ -309,7 +327,7 @@ public final class Enchant implements Listener {
          Enchantment var7 = (Enchantment)var5.getKey();
          List var8 = this.descriptions.get(var7.getKey());
          if (var8 != null) {
-            var4.add(
+            if(grouped||var2.hasItemFlag(flag))var4.add(
                ((TextComponent)((TextComponent)Component.empty().append(var7.displayName((Integer)var5.getValue()))).insertion("customenchants:book_guide"))
                   .decoration(TextDecoration.ITALIC, false)
             );
@@ -317,7 +335,7 @@ public final class Enchant implements Listener {
          }
       }
 
-      if (!var4.equals(var3) && (var3 != null || !var4.isEmpty())) {
+      if (changed || !var4.equals(var3) && (var3 != null || !var4.isEmpty())) {
          var2.lore(var4.isEmpty() ? null : var4);
          var1.setItemMeta(var2);
          return true;
@@ -327,7 +345,7 @@ public final class Enchant implements Listener {
    }
 
    boolean describe(ItemStack var1) {
-      if (var1 != null && (chest(var1) || var1.getType() == Material.ENCHANTED_BOOK) && var1.hasItemMeta()) {
+      if (var1 != null && (chest(var1) || var1.getType()==Material.SHIELD || var1.getType() == Material.ENCHANTED_BOOK) && var1.hasItemMeta()) {
          ItemMeta var2 = var1.getItemMeta();
          if (var2 instanceof EnchantmentStorageMeta var3) {
             return this.describeBook(var1, var3);
@@ -613,6 +631,7 @@ public final class Enchant implements Listener {
                }
 
                String var16 = var19.getString("equipment." + var13, "등록된 장비");
+               if("ember".equals(var13)){var16="방패";var15=var15.replace("가슴보호구 전용","방패 전용");}
                if (var13.equals("harpoon")) {
                   var15 = var15
                      + " 최대 "
