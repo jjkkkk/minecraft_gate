@@ -1,0 +1,107 @@
+package dev.timca.customenchants.listener;
+
+import dev.timca.customenchants.CustomEnchantsPlugin;
+import dev.timca.customenchants.enchant.CustomEnchant;
+import dev.timca.customenchants.util.MiningUtils;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Queue;
+import java.util.Set;
+import org.bukkit.GameMode;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.inventory.ItemStack;
+
+public class VeinMinerListener implements Listener {
+   private boolean enabled;
+   private boolean sneakBypass;
+   private int maxVeinSize;
+   private final Set<Material> allowedMaterials = new HashSet<>();
+
+   public VeinMinerListener() {
+      this.reload();
+   }
+
+   public void reload() {
+      FileConfiguration config = CustomEnchantsPlugin.getInstance().getConfig();
+      this.enabled = config.getBoolean("veinminer.enabled", true);
+      this.sneakBypass = config.getBoolean("veinminer.sneak-bypass", true);
+      this.maxVeinSize = config.getInt("veinminer.max-vein-size", 64);
+      this.allowedMaterials.clear();
+
+      for (String s : config.getStringList("veinminer.allowed-materials")) {
+         try {
+            this.allowedMaterials.add(Material.valueOf(s.toUpperCase()));
+         } catch (IllegalArgumentException var5) {
+         }
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+   public void onBlockBreak(BlockBreakEvent event) {
+      if (this.enabled && !MiningUtils.isSyntheticBreak()) {
+         Player player = event.getPlayer();
+         if (player.getGameMode() == GameMode.SURVIVAL) {
+            if (!this.sneakBypass || !player.isSneaking()) {
+               ItemStack item = player.getInventory().getItemInMainHand();
+               if (item != null && !item.getType().isAir() && item.getType().name().endsWith("_PICKAXE")) {
+                  if (CustomEnchant.hasEnchant(item, CustomEnchant.VEINMINER)) {
+                     Block origin = event.getBlock();
+                     Material type = origin.getType();
+                     if (this.allowedMaterials.contains(type)) {
+                        List<Block> vein = this.findVein(origin, type);
+                        vein.remove(origin);
+                        MiningUtils.breakExtraBlocks(
+                           player,
+                           item,
+                           vein,
+                           Set.of(),
+                           t -> t == type,
+                           CustomEnchant.hasEnchant(item, CustomEnchant.SMELTER),
+                           CustomEnchant.hasEnchant(item, CustomEnchant.MAGNET)
+                        );
+                     }
+                  }
+               }
+            }
+         }
+      }
+   }
+
+   private List<Block> findVein(Block origin, Material type) {
+      List<Block> vein = new ArrayList<>();
+      Queue<Block> queue = new ArrayDeque<>();
+      Set<Block> visited = new HashSet<>();
+      queue.add(origin);
+      visited.add(origin);
+
+      while (!queue.isEmpty() && vein.size() < this.maxVeinSize + 1) {
+         Block current = queue.poll();
+         vein.add(current);
+
+         for (int x = -1; x <= 1; x++) {
+            for (int y = -1; y <= 1; y++) {
+               for (int z = -1; z <= 1; z++) {
+                  if (x != 0 || y != 0 || z != 0) {
+                     Block neighbor = current.getRelative(x, y, z);
+                     if (!visited.contains(neighbor) && neighbor.getType() == type) {
+                        visited.add(neighbor);
+                        queue.add(neighbor);
+                     }
+                  }
+               }
+            }
+         }
+      }
+
+      return vein;
+   }
+}

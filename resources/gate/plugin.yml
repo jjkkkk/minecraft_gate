@@ -1,0 +1,64 @@
+name: CharacterGate
+version: 2.8.0
+main: gate.Gate
+api-version: '26.2'
+softdepend: [CustomEnchants]
+commands:
+  게이트진단:
+    description: 관리자 진단 내보내기
+  자석반경:
+    description: 자석 반경 변경 (OP)
+  제작목록:
+    description: 배낭 제작 및 강화 안내
+  backpack:
+    aliases: [배낭]
+    description: 배낭 열기, 자동 줍기 설정 및 용량 확장
+  waypoint:
+    aliases: [이동석]
+    description: 가까운 유적의 순간이동 메뉴 열기
+  createruin:
+    aliases: [유적생성, 지역생성]
+    description: 현재 위치에 새 점령 지역과 순간이동 유적 생성
+    permission: charactergate.admin
+  lootvalue:
+    aliases: [전리품가치, 보상가치]
+    description: 선물과 보상 설정
+    permission: charactergate.admin
+  loginnotice:
+    aliases: [로그인공지]
+    permission: charactergate.admin
+    description: 로그인 화면 공지 관리
+  territory:
+    aliases: [점령지]
+    description: 점령지 소유자 조회와 관리
+  guide:
+    description: 서버 모험 안내
+    aliases: [설명서]
+  notice:
+    description: 서버 공지
+    aliases: [공지]
+  guild:
+    description: 길드 가입과 공동 스폰 좌표
+    aliases: [길드]
+  craftlist:
+    description: 제작 가능한 커스텀 아이템과 재료 확인
+    aliases: [제작목록]
+  restgift:
+    description: 캐릭터에게 휴식 선물 1회 지급
+    aliases: [휴식선물]
+    permission: charactergate.admin
+  cgadmin:
+    description: 캐릭터 관리
+    permission: charactergate.admin
+  cgjoin:
+    description: 가입 신청 검토 (OP 또는 콘솔)
+    permission: charactergate.admin
+  character:
+    description: 캐릭터 전환 또는 로그인 창 다시 열기
+    aliases: [캐릭터]
+  cgconfig:
+    description: 설정 다시 읽기
+    permission: charactergate.admin
+permissions:
+  charactergate.admin:
+    default: op

@@ -1,0 +1,110 @@
+aqua_affinity: 물속에서 블록을 더 빠르게 캡니다.
+bane_of_arthropods: 거미나 벌 등 절지동물에 추가 피해와 둔화를 줍니다.
+binding_curse: 착용한 장비를 일반적인 방법으로 벗을 수 없습니다.
+blast_protection: 폭발 피해와 폭발로 밀려나는 거리를 줄입니다.
+breach: 철퇴 공격이 적 방어구의 피해 감소 효과 일부를 무시합니다.
+channeling: 뇌우 때 하늘이 열린 대상에 삼지창을 던져 번개를 부릅니다.
+density: 철퇴 내려찍기의 낙하 거리당 피해를 높입니다.
+depth_strider: 물속에서 걷는 속도가 빨라집니다.
+efficiency: 알맞은 도구로 블록을 캐는 속도가 빨라집니다.
+feather_falling: 낙하 피해를 줄입니다.
+fire_aspect: 근접 공격으로 적에게 불을 붙입니다. 높은 레벨은 더 오래 태웁니다.
+fire_protection: 불·용암 피해와 몸에 불이 붙는 시간을 줄입니다.
+flame: 활에서 쏜 화살에 불을 붙입니다.
+fortune: 일부 광석과 작물의 추가 드롭 기회를 높입니다.
+frost_walker: 걸을 때 발밑의 물이 잠시 얼어붙습니다.
+impaling: 삼지창이 수중 생물에게 주는 피해가 증가합니다.
+infinity: 일반 화살 한 개 이상을 가지고 있으면 쏠 때 소모되지 않습니다.
+knockback: 근접 공격으로 적을 멀리 밀어냅니다.
+looting: 몹 처치 시 전리품 수량과 희귀 드롭 확률을 높입니다.
+loyalty: 던진 삼지창이 주인에게 돌아옵니다.
+luck_of_the_sea: 낚시에서 보물을 얻을 확률이 증가합니다.
+lunge: 창으로 찌를 때 허기와 내구도를 소모해 앞으로 돌진합니다.
+lure: 낚시에서 입질을 기다리는 시간을 줄입니다.
+mending: 경험치 구슬을 얻으면 들거나 착용한 장비의 내구도를 회복합니다.
+multishot: 쇠뇌가 탄약 하나로 투사체 세 발을 발사합니다.
+piercing: 쇠뇌 화살이 대상을 관통합니다.
+power: 활로 쏜 화살의 피해를 높입니다.
+projectile_protection: 화살 등 투사체의 피해를 줄입니다.
+protection: 착용자가 받는 여러 종류의 피해를 줄입니다.
+punch: 활로 맞힌 대상을 더 멀리 밀어냅니다.
+quick_charge: 쇠뇌 재장전 시간이 짧아집니다.
+respiration: 물속에서 산소가 더 천천히 줄어듭니다.
+riptide: 물이나 비 속에서 삼지창을 사용하면 몸이 앞으로 날아갑니다.
+sharpness: 근접 공격 피해가 증가합니다.
+silk_touch: 일부 블록을 부수면 재료 대신 블록 자체를 얻습니다.
+smite: 좀비·스켈레톤 등 언데드에게 추가 피해를 줍니다.
+soul_speed: 영혼 모래와 영혼 흙 위에서 더 빨리 이동합니다.
+sweeping_edge: 휩쓸기 공격으로 주변 적에게 주는 피해가 증가합니다.
+swift_sneak: 웅크린 채 이동하는 속도가 증가합니다.
+thorns: 공격받으면 일정 확률로 공격자에게 피해를 돌려줍니다.
+unbreaking: 사용할 때 내구도를 소모하지 않을 확률이 올라갑니다.
+vanishing_curse: 소지자가 사망하면 일반 드롭 대신 사라집니다.
+wind_burst: 철퇴 내려찍기 성공 후 위로 솟아올라 연속 공격할 수 있습니다.
+drill: 곡괭이로 주변 블록을 함께 캡니다. 보호 목록은 제외합니다.
+excavator: 삽으로 주변 블록을 함께 팝니다. 보호 목록은 제외합니다.
+magnet: 채굴한 블록의 드롭을 인벤토리에 넣습니다.
+smelter: 채굴한 블록에 제련법이 있으면 제련된 결과물을 얻습니다.
+farmer: 다 자란 작물을 수확하고 다시 심는 작업을 돕습니다.
+harpoon: 삼지창이 맞은 생물을 끌어오거나 삼지창이 꽂힌 위치로 이동합니다.
+veinminer: 연결된 허용 블록을 한 번에 채굴합니다.
+lumberjack: 연결된 원목을 한 번에 벌목합니다.
+insight: 몹을 처치할 때 받는 경험치가 증가합니다.
+soulbound: 처음 3번의 사망은 확정 보존. 4번째부터 복귀율이 50%, 25%, 12.5%로 줄어듭니다. 실패하면 바닥에 떨어지고 누적 횟수는 유지됩니다.
+ember: 가슴보호구 전용. 치명상을 하트 반 칸으로 버틴 뒤 10초간 빠르게 회복합니다. 추가 피해는 받습니다. 종료하면 내구도 1이 남으며 수리해야 다시 발동합니다.
+
+equipment:
+  aqua_affinity: 투구
+  bane_of_arthropods: 근접 무기
+  binding_curse: 착용 장비
+  blast_protection: 방어구
+  breach: 철퇴
+  channeling: 삼지창
+  density: 철퇴
+  depth_strider: 장화
+  efficiency: 채굴 도구
+  feather_falling: 장화
+  fire_aspect: 검·철퇴 등
+  fire_protection: 방어구
+  flame: 활
+  fortune: 채굴 도구
+  frost_walker: 장화
+  impaling: 삼지창
+  infinity: 활
+  knockback: 근접 무기
+  looting: 근접 무기
+  loyalty: 삼지창
+  luck_of_the_sea: 낚싯대
+  lunge: 창
+  lure: 낚싯대
+  mending: 내구도 장비
+  multishot: 쇠뇌
+  piercing: 쇠뇌
+  power: 활
+  projectile_protection: 방어구
+  protection: 방어구
+  punch: 활
+  quick_charge: 쇠뇌
+  respiration: 투구
+  riptide: 삼지창
+  sharpness: 검·도끼 등
+  silk_touch: 채굴 도구
+  smite: 근접 무기
+  soul_speed: 장화
+  sweeping_edge: 검
+  swift_sneak: 각반
+  thorns: 방어구
+  unbreaking: 내구도 장비
+  vanishing_curse: 소실 저주 적용 장비
+  wind_burst: 철퇴
+  drill: 곡괭이
+  excavator: 삽
+  magnet: 채굴 도구
+  smelter: 채굴 도구
+  farmer: 괭이
+  harpoon: 삼지창
+  veinminer: 곡괭이
+  lumberjack: 도끼
+  insight: 검
+  soulbound: 내구도 장비
+  ember: 가슴보호구

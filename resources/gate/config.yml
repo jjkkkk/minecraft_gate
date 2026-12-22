@@ -1,0 +1,104 @@
+# 휴식 보상을 받기 위한 연속 로그아웃 시간(분). 120 = 2시간, 30 = 30분, 0 = 지급 끄기.
+# 저장한 뒤 콘솔 또는 관리자 계정에서 /cgconfig reload 를 실행하세요.
+rest-reward-minutes: 120
+
+# 신규 가입에 OP 승인이 필요하면 true. false는 자유 가입.
+registration-requires-approval: false
+
+# 자리 비움, 백업 간격(분). 0 = 끄기
+idle-lock-minutes: 10
+backup-interval-minutes: 15
+backup-count: 12
+seats: {}
+reward:
+  # 마부 레벨 상한. 0은 각 마부의 기존 최대치.
+  book-level-cap: 0
+  gear-level-cap: 0
+  torch-count: 64
+  # Chance of diamond gear among winning custom rewards (0-100).
+  gear-percent: 50
+  blank-percent: 15
+  blanks: [creeper, jump]
+  # 책·장비 마법부여별 추첨 가중치. 예시 {mending: 2, sharpness: 1}. 0이면 제외합니다.
+  weights: {}
+
+guilds:
+  A: {x: 0, z: 0}
+  B: {x: 10000, z: 10000}
+
+capture-gift-minutes: 60
+guild-transfer-minutes: 1440
+
+# 한국시간 일일 초기화 시각(0~23시). 점령 도전과 방문 수령 횟수에 적용됩니다.
+daily-reset-hour: 0
+challenge:
+  enabled: true
+  daily-attempts: 1       # 캐릭터·지역별 하루 도전 횟수. 0이면 횟수 무제한
+  minutes: 60             # 첫 공격 시 열리는 해당 지역의 공동 도전 시간(분)
+  protection-minutes: 720 # 실패한 도전 종료 뒤 지역 보호 시간(분), 0이면 끄기
+visit:
+  # 매번 한 종류를 뽑습니다. min과 max는 양 끝 수량을 포함합니다.
+  loot:
+    - {item: EMERALD, min: 1, max: 3}
+    - {item: BREAD, min: 2, max: 6}
+    - {item: TORCH, min: 4, max: 12}
+    - {item: ARROW, min: 3, max: 10}
+    - {item: EXPERIENCE_BOTTLE, min: 1, max: 2}
+  enabled: true
+  item: EMERALD           # 웨이포인트 방문 선물의 아이템 종류
+  count: 1                # 지급 수량. 한 묶음 이내
+  daily-per-site: 1       # 캐릭터당 한 장소에서 하루에 받을 수 있는 횟수. 0이면 무제한
+  account-minutes: 30     # 마인크래프트 계정 UUID 기준. 같은 점령지의 모든 캐릭터에 적용. 0이면 끄기
+  show-list: true         # 바닐라 이동 목록과 목적지 확인에 미수령 표시
+  show-map: true          # 연동 PC의 기존 웨이포인트 이름과 목적지 지도에 미수령 표시
+capture:
+  # 기본 철 보상에 추가할 서로 다른 전리품 종류 수 (0~4)
+  min-types: 1
+  max-types: 3
+  loot:
+    - {item: DIAMOND, min: 1, max: 2}
+    - {item: GOLD_INGOT, min: 2, max: 5}
+    - {item: EMERALD, min: 2, max: 6}
+    - {item: EXPERIENCE_BOTTLE, min: 2, max: 5}
+    - {item: GOLDEN_CARROT, min: 2, max: 8}
+  base-nuggets: 45        # 첫 점령 상자의 철 조각 환산 가치
+  growth-percent: 20      # 재점령마다 보상 가치 증가율(%)
+guards:
+  maximum: 6              # 한 지역의 최대 수비병 수(1~32)
+  base-health: 20         # 첫 점령 수비대 기준 총체력
+  growth-percent: 50      # 단계당 총체력 증가율(%)
+  types: [HUSK, ZOMBIE, SPIDER, VINDICATOR] # 사용할 수비병. 첫 항목은 중립 유적 수호자
+
+# 캐릭터 메뉴 및 로그인 입력창에 표시할 공지. 한 줄씩 입력하세요.
+login-notice:
+  enabled: true
+  lines: []
+
+# 신규 캐릭터의 대륙별 출생지. world 생략 시 기본 월드, y 생략 시 지표 탐색.
+# 안전한 지표가 없으면 자동 높이에서 돌 발판 1개 생성. allow-landing-platform: false 로 비활성화.
+continents:
+  serna: {name: 세르나, town: 은빛나루, x: 0, z: 0}
+  kardun: {name: 카르둔, town: 붉은돌 관문, x: 10000, z: 0}
+  mirabel: {name: 미라벨, town: 별샘 정원, x: 0, z: 10000}
+  norvan: {name: 노르반, town: 서리등대, x: 10000, z: 10000}
+
+backpack:
+  recovery-recipe:
+    filler: DIAMOND
+    dust: REDSTONE
+    ingot: IRON_INGOT
+  recipe:
+    book: BOOK
+    dust: REDSTONE
+    ingot: IRON_INGOT
+    kit-core: BOOK
+    unique:
+      pickup: HOPPER
+      magnet: COMPASS
+      feed: HAY_BLOCK
+      night: GOLDEN_CARROT
+      water: NAUTILUS_SHELL
+      speed: SUGAR
+      compress: PISTON
+      refill: DROPPER
+      smelt: FURNACE

@@ -1,0 +1,1 @@
+{"required": true, "package": "cafe.login.mixin", "compatibilityLevel": "JAVA_21", "client": ["LoginScreenMixin", "PinMixin"], "injectors": {"defaultRequire": 1}}
