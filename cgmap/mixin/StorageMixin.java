@@ -17,6 +17,45 @@ abstract class StorageMixin {
  @Unique private boolean cgBlocked;
  @Unique private boolean cgBag(){return (Object)this instanceof ContainerScreen s&&s.getTitle().getString().endsWith("하단 모듈");}
  @Unique private int cgBottom(){return Minecraft.getInstance().player.containerMenu.slots.size()-36-9;}
+ @Unique private int cgRows(){
+  if(!cgBag())return 0;
+  String title=((ContainerScreen)(Object)this).getTitle().getString();
+  return title.startsWith("[63] ")?2:title.startsWith("[54] ")?1:0;
+ }
+ @Inject(method="init",at=@At("TAIL"))
+ private void cgCenter(CallbackInfo ci){topPos+=9*cgRows();}
+ @Unique private int cgExtra(double x,double y){
+  int rows=cgRows();if(rows==0)return -1;
+  int dx=(int)Math.floor(x-leftPos-7),dy=(int)Math.floor(y-topPos+18*rows);
+  if(dx<0||dx>=162||dy<0||dy>=18*rows)return -1;
+  var menu=Minecraft.getInstance().player.containerMenu;
+  if(menu.slots.size()!=90||!PackState.model(menu.slots.get(53).getItem()).equals("wide_"+(45+9*rows)))return -1;
+  return 45+dy/18*9+dx/18;
+ }
+ @Unique private void cgDrawExtra(GuiGraphicsExtractor g,int mx,int my){
+  int rows=cgRows();if(rows==0)return;
+  var mc=Minecraft.getInstance();var menu=mc.player.containerMenu;
+  if(menu.slots.size()!=90)return;
+  var marker=menu.slots.get(53).getItem();
+  if(!PackState.model(marker).equals("wide_"+(45+9*rows)))return;
+  int t=topPos-18*rows;
+  g.fill(leftPos,t-3,leftPos+176,topPos,0xff564857);
+  g.fill(leftPos+150,topPos+107,leftPos+169,topPos+125,0xff564857);
+  var list=net.minecraft.core.NonNullList.withSize(rows*9,net.minecraft.world.item.ItemStack.EMPTY);
+  var contents=marker.get(net.minecraft.core.component.DataComponents.CONTAINER);
+  if(contents!=null)contents.copyInto(list);
+  int over=cgExtra(mx,my);
+  for(int i=0;i<list.size();i++){
+   int x=leftPos+8+i%9*18,y=t+1+i/9*18;
+   g.fill(x,y,x+16,y+16,over==45+i?0xffab9696:0xff806d70);
+   var item=list.get(i);if(item.isEmpty())continue;
+   g.item(item,x,y);
+   var data=item.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+   int amount=data==null?0:data.copyTag().getCompoundOrEmpty("PublicBukkitValues").getIntOr("charactergate:bulk_count",0);
+   g.itemDecorations(mc.font,item,x,y,amount>0?""+amount:null);
+   if(over==45+i)g.setTooltipForNextFrame(mc.font,item,mx,my);
+  }
+ }
  @Unique private int cgCount(){
   if(!PackState.active)return 0;
   Object self=this;
@@ -46,6 +85,7 @@ abstract class StorageMixin {
  }
  @Inject(method="extractContents",at=@At("TAIL"))
  private void cgControls(GuiGraphicsExtractor g,int x,int y,float tick,CallbackInfo ci){
+  cgDrawExtra(g,x,y);
   for(int i=0;i<cgCount();i++){
    int l=cgX(i),t=cgY(i);boolean over=x>=l&&x<l+13&&y>=t&&y<t+12;
    cgButton(g,i,l,t,over);
@@ -73,6 +113,12 @@ abstract class StorageMixin {
  @Inject(method="mouseClicked",at=@At("HEAD"),cancellable=true)
  private void cgClick(MouseButtonEvent e,boolean twice,CallbackInfoReturnable<Boolean> ci){
   cgSweep.clear();cgBlocked=false;
+  int extra=cgExtra(e.x(),e.y());
+  if(extra>=0&&PackState.active){
+   if(e.hasShiftDown()&&e.button()==0)cgSweep.add(-extra-1);
+   else if(e.button()==0||e.button()==1)Minecraft.getInstance().getConnection().sendCommand("charactergate:backpack extra "+extra+" "+e.button());
+   cgBlocked=true;ci.setReturnValue(true);return;
+  }
   if(cgCount()==0||!Minecraft.getInstance().player.containerMenu.getCarried().isEmpty())return;
   Slot s=getHoveredSlot(e.x(),e.y());
   if(e.button()==0)for(int i=0;i<cgCount();i++){
@@ -100,7 +146,12 @@ abstract class StorageMixin {
   if(!cgBlocked)return;
   if(!cgSweep.isEmpty()){
    int steps=Math.clamp((int)Math.ceil(Math.hypot(dx,dy)/6),1,64);
-   for(int i=steps-1;i>=0;i--)cgVisit(getHoveredSlot(e.x()-dx*i/steps,e.y()-dy*i/steps));
+   for(int i=steps-1;i>=0;i--){
+    double x=e.x()-dx*i/steps,y=e.y()-dy*i/steps;
+    int k=cgExtra(x,y);
+    if(k>=0&&cgSweep.iterator().next()<0)cgSweep.add(-k-1);
+    else cgVisit(getHoveredSlot(x,y));
+   }
   }
   ci.setReturnValue(true);
  }

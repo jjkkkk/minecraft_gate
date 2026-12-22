@@ -102,3 +102,4 @@ backpack:
       compress: PISTON
       refill: DROPPER
       smelt: FURNACE
+starlight-per-chunk: 64

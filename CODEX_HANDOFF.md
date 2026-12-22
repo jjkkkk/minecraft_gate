@@ -1,5 +1,12 @@
 # CharacterGate 인수인계
 
+## 2.10.0 · [제작 #6](https://github.com/jjkkkk/minecraft_gate/issues/6) · [배포](https://github.com/jjkkkk/minecraft_gate/releases/tag/charactergate-v2.10.0)
+jjkkkk/minecraft_gate, JDK 25. Gate 2.10.0, CharacterMap 1.9.0, CustomEnchants 2.1.2-ko.11 유지. R18~R22·R24·P01·P12·P13 및 선택 1·4·9·10 제작과 검증 후 병합·공개 승인. 운영 서버 변경 없음.
+
+gate/Starlight.java는 충전과 광원 청크 데이터, cgmap/Glow.java는 시각화 담당. Backpacks와 StorageMixin은 기존 저장 인덱스 45~62를 확장 줄로 전송한다. 구 클라이언트는 페이지 유지. catalog/Synced, ReiIdentity, ReiCatalog에서 서버 목록과 PDC 종류를 사용한다. 실제 레지스트리 유지.
+
+Paper 26.2-135 두 회 18묶음씩, 설치·복구 6건 통과. 실기 미검증은 BUGS.md 참조. 마지막 요청은 메모장 #1 댓글 7945013939. 다음은 셜커 통합과 아이콘 툴팁, JourneyMap 우선. 별도 승인 대기. AxShulkers 운영 DB 보존. 다른 프로젝트 변경 없음.
+
 ## 2.9.0 · [요청 #4](https://github.com/jjkkkk/minecraft_gate/issues/4)
 [PR #5](https://github.com/jjkkkk/minecraft_gate/pull/5) 병합 6390f02. [2.9.0 배포](https://github.com/jjkkkk/minecraft_gate/releases/tag/charactergate-v2.9.0), Actions 50990613448 첨부. 다시 내려받아 원본과 일치 및 압축 무결성 확인. 운영 미변경.
 

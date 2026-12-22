@@ -340,6 +340,7 @@ final class Reward implements Listener {
       ItemMeta var4 = var3.getItemMeta();
       var4.displayName(Component.text("휴식 추첨 쿠폰", NamedTextColor.GOLD));
       var4.lore(List.of(Component.text("손에 들고 우클릭하면 추첨을 시작합니다."), Component.text("받는 캐릭터 · " + var1)));
+      var4.getPersistentDataContainer().set(Starlight.ID,PersistentDataType.STRING,"charactergate:rest_coupon");
       var4.getPersistentDataContainer().set(this.ticketKey(), PersistentDataType.STRING, var2);
       var3.setItemMeta(var4);
       return var3;
@@ -426,6 +427,7 @@ final class Reward implements Listener {
       if (var1.getAction().isRightClick() && var1.getHand() != null) {
          ItemStack var2 = var1.getItem();
          if (var2 != null && var2.getType() == Material.PAPER) {
+            if(!Starlight.id(var2).equals("charactergate:rest_coupon"))return;
             String var3 = (String)var2.getPersistentDataContainer().get(this.ticketKey(), PersistentDataType.STRING);
             if (var3 != null) {
                var1.setCancelled(true);
