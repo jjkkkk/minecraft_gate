@@ -14,3 +14,4 @@ with ZipFile('.build/CharacterGate-2.8.0-Paper26.2.zip', 'w', ZIP_DEFLATED) as o
                 raise ValueError(name)
         out.write(root / name, name)
     out.write('INSTALL.md')
+    out.write('manage.py')

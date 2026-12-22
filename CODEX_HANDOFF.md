@@ -1,5 +1,13 @@
 # CharacterGate 인수인계
 
+## R01·R04 로컬 작업 · work/r01-r04
+승인 범위는 두 항목 작업과 커밋까지. push, PR, 병합, 배포, 운영 변경 없음. 공개 버전은 2.8.0 유지. 기준 main 8bab33f, 메모장 #1. 타 프로젝트 영향 없음.
+- R01 커밋 52999d9. BUILD.md 및 dependencies.lock 참조. .deps에 외부 라이브러리를 준비한 별도 작업 폴더에서 releases 없이 빌드. Paper 26.2 빌드 135에서 9묶음 통과. 외부 인증 공개키와 버전 조회 실패. 복원본 전체 동작 일치, 실제 로그인, Fabric 화면 및 Windows 실기 미확인.
+- R04 manage.py와 INSTALL.md 참조. python3 tests_manage.py 6건 통과. 테스트 월드와 설정 복사본에서 2.7.8 설치 후 로컬 재빌드로 교체 및 복원. 128개 항목 경로 및 파일 해시 일치. 전체 백업 공간과 서버 종료 필요. 기존 공개 ZIP에는 설치 도구가 없다.
+- 다음 우선순위 R14 → R13 → B08 → R12 → R15. 기타 V01 등 일반 예정. 후속 작업 승인 대기.
+
+## 2.8.0 배포 기록
+
 ## 최신 진행 · #2 · feature/280-controls
 2.8.0 1차 13건 구현. PR #3 병합 및 charactergate-v2.8.0 공개 완료. Actions 50982012284로 첨부 후 다운로드 원본 일치 및 ZIP 검사 통과. 메모장 #1 댓글 7863517033 반영. R15 전체 단축키는 새 요청으로 후속 등록. 다른 프로젝트 변경 없음.
 - Java 25, Python 3, unzip. SERVER_CP에 Paper 26.2와 서버 내부 클래스 및 라이브러리, CLIENT_CP에 Minecraft Fabric 26.2, JNA, Mixin, REI 26.2.820, JourneyMap 6.0.12 등 의존성을 지정하고 bash build.sh all 실행. 기존 2.7.8 JAR에 gate, MiningGesture, PatchTree, cgmap 변경분을 합쳐 .build에 설치 ZIP 생성. 전체 소스 복구는 R01.
