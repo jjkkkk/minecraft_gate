@@ -1,0 +1,219 @@
+import org.bukkit.*;
+import org.bukkit.inventory.*;
+import org.bukkit.persistence.*;
+import org.bukkit.plugin.java.JavaPlugin;
+import java.util.*;
+import java.lang.reflect.*;
+public final class Verify extends JavaPlugin {
+    Object packs;
+    NamespacedKey key(String name){return new NamespacedKey("charactergate",name);}
+    ItemStack recipe(String name){return Bukkit.getRecipe(key(name)).getResult().clone();}
+    void require(boolean ok,String name){if(!ok)throw new AssertionError(name);}
+    static Object call(Object target,String name,Object... args)throws Exception{
+        for(var m:target.getClass().getDeclaredMethods())if(m.getName().equals(name)&&m.getParameterCount()==args.length){m.setAccessible(true);return m.invoke(target,args);}
+        throw new NoSuchMethodException(name);
+    }
+    static Object field(Object target,String name)throws Exception{var f=target.getClass().getDeclaredField(name);f.setAccessible(true);return f.get(target);}
+    net.minecraft.server.level.ServerPlayer actor;
+    ItemStack craft(ItemStack base,ItemStack kit){
+        ItemStack[] grid=new ItemStack[9];grid[0]=base;grid[1]=kit;
+        var world=((org.bukkit.craftbukkit.CraftWorld)Bukkit.getWorlds().getFirst()).getHandle();
+        if(actor==null){
+            var profile=new com.mojang.authlib.GameProfile(UUID.randomUUID(),"Probe");
+            actor=new net.minecraft.server.level.ServerPlayer(world.getServer(),world,profile,net.minecraft.server.level.ClientInformation.createDefault());
+            var connection=new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+            actor.connection=new net.minecraft.server.network.ServerGamePacketListenerImpl(world.getServer(),connection,actor,net.minecraft.server.network.CommonListenerCookie.createInitial(profile,false));
+        }
+        var menu=new net.minecraft.world.inventory.CraftingMenu(1,actor.getInventory(),net.minecraft.world.inventory.ContainerLevelAccess.create(world,net.minecraft.core.BlockPos.ZERO));
+        actor.containerMenu=menu;
+        var inv=(CraftingInventory)menu.getBukkitView().getTopInventory();
+        inv.setMatrix(grid);
+        menu.slotsChanged(((org.bukkit.craftbukkit.inventory.CraftInventoryCrafting)inv).getMatrixInventory());
+        return inv.getResult();
+    }
+    public void onEnable(){Bukkit.getScheduler().runTask(this,()->{
+        try {
+            var gate=Bukkit.getPluginManager().getPlugin("CharacterGate");
+            require(gate!=null && gate.isEnabled(),"gate enabled");
+            for(var listener:org.bukkit.event.HandlerList.getRegisteredListeners(gate))
+                if(listener.getListener().getClass().getName().equals("gate.Backpacks"))packs=listener.getListener();
+            require(packs!=null,"registration");
+            var bag=recipe("backpack");
+            var restart=java.nio.file.Path.of("restart278.bin");if(java.nio.file.Files.exists(restart)){var old=ItemStack.deserializeBytes(java.nio.file.Files.readAllBytes(restart));var saved=call(packs,"load",call(packs,"pack",old));var st=(ItemStack[])field(saved,"storage");var mm=(ItemStack[])field(saved,"modules");require(st[0].getAmount()==35&&st[53].getAmount()==17&&mm[3].getPersistentDataContainer().has(key("filter")),"restart");getLogger().info("PASS restart");}
+            UUID id=UUID.randomUUID();
+            bag.editMeta(m->m.getPersistentDataContainer().set(key("backpack_id"),PersistentDataType.STRING,id.toString()));
+            for(int level=1;level<=4;level++){
+                bag=craft(bag,recipe("kit_"+level));checkBag(bag,level,id);
+            }
+            var contents=call(packs,"load",call(packs,"pack",bag));
+            var storage=(ItemStack[])field(contents,"storage");var mods=(ItemStack[])field(contents,"modules");
+            var sample=ItemStack.of(Material.DIAMOND,17);sample.editMeta(m->m.customName(net.kyori.adventure.text.Component.text("두 번째 페이지")));
+            storage[0]=ItemStack.of(Material.IRON_INGOT,35);storage[53]=sample;
+            var expected=recipe("backpack_module_pickup");expected.editMeta(m->{var d=m.getPersistentDataContainer();d.set(key("disabled"),PersistentDataType.BYTE,(byte)1);d.set(key("filter"),PersistentDataType.STRING,"DIAMOND");d.set(key("allowlist"),PersistentDataType.BYTE,(byte)1);});
+            mods[3]=expected;call(packs,"save",contents);
+            bag=craft(bag,recipe("kit_5"));checkBag(bag,5,id);
+            contents=call(packs,"load",call(packs,"pack",bag));storage=(ItemStack[])field(contents,"storage");mods=(ItemStack[])field(contents,"modules");
+            require(storage.length==63 && storage[0].equals(ItemStack.of(Material.IRON_INGOT,35)) && storage[53].equals(sample) && expected.equals(mods[3]),"two pages, metadata, installed module");
+            for (int i=0;i<2;i++) {
+                call(contents,"showPage",i);
+                call(contents,"capture");
+            }
+            var editing=contents.getClass().getDeclaredField("editing");editing.setAccessible(true);editing.setInt(contents,3);
+            call(contents,"settings");call(contents,"capture");call(packs,"save",contents);
+            contents=call(packs,"load",call(packs,"pack",bag));
+            storage=(ItemStack[])field(contents,"storage");mods=(ItemStack[])field(contents,"modules");
+            require(storage[53].equals(sample) && mods[3].equals(expected),"settings close preserves page and module");
+            var snapshot=bag.clone();snapshot.editMeta(m->m.getPersistentDataContainer().set(key("backpack_id"),PersistentDataType.STRING,UUID.randomUUID().toString()));var snapshotBag=call(packs,"load",call(packs,"pack",snapshot));System.arraycopy(storage,0,field(snapshotBag,"storage"),0,storage.length);System.arraycopy(mods,0,field(snapshotBag,"modules"),0,mods.length);call(packs,"save",snapshotBag);java.nio.file.Files.write(restart,snapshot.serializeAsBytes());require(Bukkit.getPluginCommand("자석반경")!=null,"command");require(craft(ItemStack.of(Material.BARREL),recipe("kit_1"))==null,"plain barrel");
+            var kind=call(packs,"module",mods[3]);
+            require(!(boolean)call(contents,"accepts",kind,Material.DIAMOND),"disabled");
+            mods[3].editMeta(m->m.getPersistentDataContainer().set(key("disabled"),PersistentDataType.BYTE,(byte)0));
+            require((boolean)call(contents,"accepts",kind,Material.DIAMOND) && !(boolean)call(contents,"accepts",kind,Material.STONE),"allow list");
+            mods[3].editMeta(m->m.getPersistentDataContainer().set(key("allowlist"),PersistentDataType.BYTE,(byte)0));
+            require(!(boolean)call(contents,"accepts",kind,Material.DIAMOND) && (boolean)call(contents,"accepts",kind,Material.STONE),"block list");
+            for (String type:List.of("pickup","magnet","feed","night","water","speed","recovery","compress","refill","smelt")){
+                var mod=recipe("backpack_module_"+type);
+                mod.editMeta(m->{m.getPersistentDataContainer().set(key("filter"),PersistentDataType.STRING,"STONE");m.getPersistentDataContainer().set(key("disabled"),PersistentDataType.BYTE,(byte)1);});
+                for(int level=1;level<=5;level++){
+                    mod=craft(mod,recipe("module_kit_"+level));
+                    var d=mod.getItemMeta().getPersistentDataContainer();
+                    require(d.getOrDefault(key("module_level"),PersistentDataType.INTEGER,0)==level && "STONE".equals(d.get(key("filter"),PersistentDataType.STRING)) && d.get(key("disabled"),PersistentDataType.BYTE)==1,type+" "+level);
+                }
+            }
+            var player = actor.getBukkitEntity();
+            require(craft(recipe("backpack_module_pickup"),recipe("kit_1"))!=null,"old shared kit");require(craft(recipe("backpack"),recipe("module_kit_1"))==null,"invalid kit");
+            for(String type : List.of("drill","excavator")){
+                var enchant = org.bukkit.Registry.ENCHANTMENT.get(new NamespacedKey("customenchants",type));
+                require(enchant != null,"enchantment "+type);
+                var tool = ItemStack.of(type.equals("drill") ? Material.DIAMOND_PICKAXE : Material.DIAMOND_SHOVEL);
+                tool.addUnsafeEnchantment(enchant,1);
+                player.getInventory().setItemInMainHand(tool);
+                var ce = Bukkit.getPluginManager().getPlugin("CustomEnchants");
+                var toggleClass=ce.getClass().getClassLoader().loadClass("dev.timca.customenchants.command.MiningToggle");
+                Object toggle=toggleClass.getField(type.toUpperCase(Locale.ROOT)).get(null);
+                player.setSneaking(true);
+                for(boolean expectedState:List.of(false,true)){
+                    var swap=new org.bukkit.event.player.PlayerInteractEvent(player,org.bukkit.event.block.Action.RIGHT_CLICK_AIR,tool,null,org.bukkit.block.BlockFace.SELF,EquipmentSlot.HAND);
+                    swap.callEvent();
+                    require(swap.isCancelled() && (boolean)call(toggle,"enabledFor",player)==expectedState,"gesture "+type+" "+expectedState);
+                }
+                player.setSneaking(false);
+            }
+            var axe=ItemStack.of(Material.DIAMOND_AXE);
+            var lumber=org.bukkit.Registry.ENCHANTMENT.get(new NamespacedKey("customenchants","lumberjack"));
+            require(lumber!=null,"lumberjack registered");axe.addUnsafeEnchantment(lumber,1);
+            player.setSneaking(true);player.getInventory().setItemInMainHand(axe);
+            for(boolean disabled:new boolean[]{true,false}){
+                var gesture=new org.bukkit.event.player.PlayerInteractEvent(player,org.bukkit.event.block.Action.RIGHT_CLICK_AIR,axe,null,org.bukkit.block.BlockFace.SELF,EquipmentSlot.HAND);
+                gesture.callEvent();
+                require(gesture.isCancelled()&&player.getPersistentDataContainer().has(new NamespacedKey("customenchants","lumberjack_disabled"))==disabled,"lumber gesture");
+            }
+            player.setSneaking(false);
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(),"게이트진단");
+            try(var zip=new java.util.zip.ZipFile("plugins/CharacterGate/diagnostics/report.zip")){
+                require(zip.getEntry("events.log")!=null,"diagnostic archive");
+            }
+            getLogger().info("PASS lumber gesture both modes and diagnostic zip");
+            var waystones=field(gate,"waystones");
+            require(!(boolean)call(waystones,"access",null,99999),"neutral destination");
+            var rec=recipe("backpack_module_recovery");
+            ItemStack[] grid=new ItemStack[9];
+            Arrays.setAll(grid,i->ItemStack.of(Material.DIAMOND));
+            grid[7]=ItemStack.of(Material.IRON_INGOT);grid[4]=ItemStack.of(Material.REDSTONE);
+            require(Bukkit.craftItem(grid,player.getWorld()).isSimilar(rec),"recipe seven diamonds");
+            var live=(Map)field(gate,"live");
+            var ctor=gate.getClass().getClassLoader().loadClass("gate.Gate$Session").getDeclaredConstructors()[0];
+            ctor.setAccessible(true);live.put(player.getUniqueId(),ctor.newInstance("probe",new org.bukkit.configuration.file.YamlConfiguration()));
+            player.channels().add("charactergate:travel");
+            player.getInventory().setItem(7,bag);
+            call(packs,"sync",player);
+            require(((Map)field(packs,"states")).containsKey(player.getUniqueId()),"recipe sync");
+            require(((Map)field(packs,"previews")).get(id).toString().contains("diamond=17"),"preview sync");
+            getLogger().info("PASS recipe and preview sync server path");
+            var mineClass=Bukkit.getPluginManager().getPlugin("CustomEnchants").getClass().getClassLoader().loadClass("dev.timca.customenchants.util.MiningUtils");
+            for(var method:mineClass.getDeclaredMethods())if(method.getName().equals("breakAreaBlocks")){
+              for(var type:List.of(Material.DIAMOND_PICKAXE,Material.DIAMOND_SHOVEL)){
+                var tool=ItemStack.of(type);player.getInventory().setItemInMainHand(tool);
+                var blocks=new ArrayList<org.bukkit.block.Block>();
+                for(int i=0;i<3;i++){var bl=player.getWorld().getBlockAt(130+i,86,130);bl.setType(type==Material.DIAMOND_PICKAXE?Material.STONE:Material.DIRT,false);blocks.add(bl);}
+                Object result=method.invoke(null,player,tool,blocks,Set.of(),(java.util.function.Predicate<Material>)m->true,false,false);
+                require((int)result==3&&((org.bukkit.inventory.meta.Damageable)tool.getItemMeta()).getDamage()==0&&((org.bukkit.inventory.meta.Damageable)player.getInventory().getItemInMainHand().getItemMeta()).getDamage()==0,"extra blocks durability");
+              }
+              getLogger().info("PASS three extra blocks zero extra wear both tools");
+            }
+            var pi=player.getInventory();pi.clear();pi.setItem(0,ItemStack.of(Material.APPLE,3));pi.setItem(35,ItemStack.of(Material.DIAMOND,12));pi.setItem(20,ItemStack.of(Material.AMETHYST_SHARD,22));
+            call(packs,"organize",player,new String[]{"ui","lock","35"});
+            call(packs,"organize",player,new String[]{"ui","sort","0"});
+            require(pi.getItem(35).getAmount()==12&&pi.getItem(9).getAmount()==22&&pi.getItem(0).getType()==Material.APPLE,"sort locked");pi.setItem(0,null);
+            actor.containerMenu=actor.inventoryMenu;
+            player.openInventory(player.getEnderChest());
+            call(packs,"organize",player,new String[]{"ui","in","0"});
+            require(pi.getItem(35).getAmount()==12&&pi.getItem(0)==null&&player.getEnderChest().getItem(0).getAmount()==22,"deposit");
+            call(packs,"organize",player,new String[]{"ui","out","0"});
+            require(pi.getItem(0).getAmount()==22&&player.getEnderChest().isEmpty(),"withdraw");
+            pi.clear();pi.setItem(10,ItemStack.of(Material.STONE,4));pi.setItem(11,ItemStack.of(Material.APPLE,3));
+            call(packs,"organize",player,new String[]{"ui","sweep","10,10,11"});
+            call(packs,"organize",player,new String[]{"ui","boxsort","0"});
+            require(player.getEnderChest().getItem(0).getType()==Material.APPLE&&player.getEnderChest().getItem(1).getAmount()==4,"box sort");
+            call(packs,"organize",player,new String[]{"ui","sweep","-1,-2,-2"});
+            require(pi.getItem(0).getAmount()==3&&pi.getItem(1).getAmount()==4&&player.getEnderChest().isEmpty(),"sweep count");
+            pi.setItem(12,ItemStack.of(Material.DIRT,5));player.getEnderChest().setItem(5,ItemStack.of(Material.APPLE,60));
+            call(packs,"organize",player,new String[]{"ui","matchin","0"});
+            require(pi.getItem(12).getAmount()==5&&pi.getItem(0)==null&&player.getEnderChest().getItem(5).getAmount()==63,"same only");
+            player.getEnderChest().clear();
+            player.closeInventory();pi.clear();
+            call(contents,"showPage",0);
+            player.openInventory((Inventory)field(contents,"inventory"));
+            pi.setItem(12,ItemStack.of(Material.COAL,31));pi.setItem(13,bag);
+            call(packs,"organize",player,new String[]{"ui","in","0"});
+            require(pi.getItem(12)==null&&pi.getItem(13)!=null,"bag insert excluding bag");
+            call(packs,"organize",player,new String[]{"ui","boxsort","0"});
+            require(storage[0].getType()==Material.COAL,"bag sort");
+            call(packs,"organize",player,new String[]{"ui","sweep","-1"});
+            require(pi.getItem(0).getAmount()==31,"bag sweep");
+            call(packs,"organize",player,new String[]{"ui","toggle","3"});
+            require(mods[3].getPersistentDataContainer().get(key("disabled"),PersistentDataType.BYTE)==1,"toggle");
+            getLogger().info("PASS box sort, sweep, bag sort/transfer, nesting protection, toggle");
+            player.closeInventory();pi.clear();
+            getLogger().info("PASS lock, sort, transfer conservation");
+            actor.setPos(130.5,170,130.5);
+            var site=player.getWorld().getBlockAt(130,90,130);
+            site.getChunk().load();site.setType(Material.AIR);site.getRelative(0,1,0).setType(Material.AIR);site.getRelative(0,-1,0).setType(Material.STONE);
+            mods[0]=rec;call(packs,"save",contents);
+            var damage=org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.GENERIC).build();
+            var drops=new ArrayList<ItemStack>();drops.add(bag);
+            var death=new org.bukkit.event.entity.PlayerDeathEvent(player,damage,drops,0,(net.kyori.adventure.text.Component)null,false);
+            death.setKeepInventory(true);call(packs,"recoverOnDeath",death);
+            require(drops.size()==1 && site.getType().isAir(),"keepInventory");
+            death.setKeepInventory(false);call(packs,"recoverOnDeath",death);
+            require(drops.isEmpty() && site.getType()==Material.BARREL,"installed on death");
+            var tile=(org.bukkit.block.Barrel)site.getState();
+            require(id.toString().equals(tile.getPersistentDataContainer().get(key("backpack_id"),PersistentDataType.STRING)),"same backpack");
+            require("probe".equals(tile.getPersistentDataContainer().get(key("backpack_placed_by"),PersistentDataType.STRING)),"ownership");
+            site.setType(Material.AIR);
+            actor.setPos(136,-300,136);
+            for(int x=133;x<=139;x++)for(int z=133;z<=139;z++)for(int y=player.getWorld().getMinHeight();y<=player.getWorld().getHighestBlockYAt(x,z);y++)player.getWorld().getBlockAt(x,y,z).setType(Material.AIR,false);
+            drops.add(bag);call(packs,"recoverOnDeath",death);
+            require(drops.isEmpty() && death.getItemsToKeep().isEmpty(),"void destroys item");
+            java.util.Arrays.fill(mods,null); java.util.Arrays.fill(storage,null);
+            mods[0]=recipe("backpack_module_compress");storage[1]=ItemStack.of(Material.IRON_INGOT,9);
+            call(packs,"processModules",player,contents);
+            require(Arrays.stream(storage).anyMatch(x->x!=null && x.getType()==Material.IRON_BLOCK),"compression");
+            mods[1]=recipe("backpack_module_refill");player.getInventory().setItemInMainHand(ItemStack.of(Material.TORCH,2));storage[2]=ItemStack.of(Material.TORCH,8);
+            call(packs,"processModules",player,contents);
+            require(player.getInventory().getItemInMainHand().getAmount()==3 && storage[2].getAmount()==7,"refill");
+            mods[2]=recipe("backpack_module_smelt");storage[3]=ItemStack.of(Material.RAW_IRON);storage[4]=ItemStack.of(Material.COAL);
+            call(packs,"processModules",player,contents);
+            require(Arrays.stream(storage).anyMatch(x->x!=null && x.getType()==Material.IRON_INGOT) && storage[4]==null,"smelt consumes fuel");
+            require(Bukkit.getPluginCommand("제작목록")!=null,"guide registered");
+            getLogger().info("PASS recovery recipe, death placement, owner, identifier, void loss, keepInventory");
+            getLogger().info("PASS compression, refill, smelting, guide, mining gesture both modes and neutral destination");
+            getLogger().info("PASS two pages, identifier, metadata, installed module, 5 bag upgrades and 50 module upgrades");
+        }catch(Throwable t){getLogger().log(java.util.logging.Level.SEVERE,"RECOVERY TEST FAILED",t);}
+        Bukkit.shutdown();
+    });}
+    void checkBag(ItemStack bag,int level,UUID id){
+        require(bag!=null && !bag.isEmpty(),"bag present "+level);
+        var d=bag.getItemMeta().getPersistentDataContainer();
+        require(id.toString().equals(d.get(key("backpack_id"),PersistentDataType.STRING)) && d.get(key("backpack_tier"),PersistentDataType.INTEGER)==level,"upgrade "+level);
+    }
+}

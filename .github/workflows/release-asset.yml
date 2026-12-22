@@ -24,6 +24,11 @@ jobs:
           [[ "$TAG" =~ ^charactergate-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]
           version=${BASH_REMATCH[1]}
           name="CharacterGate-$version-Paper26.2.zip"
+          if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fx "$name" >/dev/null; then
+            gh release download "$TAG" --pattern "$name" --dir verified
+            unzip -tq "verified/$name"
+            exit 0
+          fi
           gh api "repos/$GH_REPO/contents/releases/$name?ref=$TAG" --jq .content | base64 -d > "$name"
           unzip -tq "$name"
           if ! gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fx "$name" >/dev/null; then

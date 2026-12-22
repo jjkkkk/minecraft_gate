@@ -1,5 +1,13 @@
 # CharacterGate 인수인계
 
+## 최신 진행 · #2 · feature/280-controls
+2.8.0 1차 13건 구현. 병합·게시 별도 승인 대기. 메모장 #1 댓글 7863517033 반영. R15 전체 단축키는 새 요청으로 후속 등록. 다른 프로젝트 변경 없음.
+- Java 25, Python 3, unzip. SERVER_CP에 Paper 26.2와 서버 내부 클래스 및 라이브러리, CLIENT_CP에 Minecraft Fabric 26.2, JNA, Mixin, REI 26.2.820, JourneyMap 6.0.12 등 의존성을 지정하고 bash build.sh all 실행. 기존 2.7.8 JAR에 gate, MiningGesture, PatchTree, cgmap 변경분을 합쳐 .build에 설치 ZIP 생성. 전체 소스 복구는 R01.
+- probe/Verify는 월드를 변경하므로 폐기용 Paper에서만 사용. 빌드 135에서 재시작, 두 페이지와 5회 배낭·50회 모듈 강화, 보존, 이동·잠금·정렬, 회수, 채굴 내구도, 벌목 전환, 진단 등 9묶음 통과. 인증 공개키 조회 실패로 실제 접속은 검증하지 않음.
+- Windows 한영, E/B 버튼과 드래그, 실제 벌목, REI 표시 순서, JourneyMap 배율은 실기 필요. 가까운 8개 지역은 지형에 따라 정사각형과 다를 수 있음. 모듈 다중 실행은 B08.
+
+## 이전 기록
+
 - 프로젝트 정보 — [jjkkkk/minecraft_gate](https://github.com/jjkkkk/minecraft_gate), main. Java 25, Paper 26.2 빌드 135, Fabric 26.2.
 - 현재 버전 — [2.7.8 공개 릴리스](https://github.com/jjkkkk/minecraft_gate/releases/tag/charactergate-v2.7.8). 서버 plugins에 Gate 2.7.8과 CustomEnchants 2.1.2-ko.9, 클라이언트 mods에 CharacterMap 1.6.5. 설치 ZIP 다운로드와 원본 일치 확인. 별도 전체 소스 ZIP 없음.
 - 주요 기능 — 배낭 6단계, 모듈 강화·필터·회수, 채굴 전환, 인벤토리 정렬·잠금·이동, 이동석과 지도 연동.
