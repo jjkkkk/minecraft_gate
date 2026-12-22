@@ -68,6 +68,8 @@ public final class TravelView {
     static void receive(String string) {
         JsonArray jsonArray = JsonParser.parseString((String)string).getAsJsonArray();
         switch (jsonArray.get(0).getAsString()) {
+            case "catalog210": cgmap.catalog.Synced.receive(jsonArray);return;
+            case "lights210": Glow.receive(jsonArray);return;
             case "state278","preview278","recipes278","reset278": PackState.receive(jsonArray);return;
             case "begin": {
                 TravelView.reset();

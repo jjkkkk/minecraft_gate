@@ -56,6 +56,7 @@ final class Homes implements Listener {
       ItemStack var1 = new ItemStack(Material.LODESTONE);
       var1.editMeta(var1x -> {
          var1x.displayName(Component.text("귀환석"));
+         var1x.getPersistentDataContainer().set(Starlight.ID,PersistentDataType.STRING,"charactergate:return_stone");
          var1x.getPersistentDataContainer().set(this.key, PersistentDataType.BYTE, (byte)1);
       });
       return var1;
@@ -86,7 +87,7 @@ final class Homes implements Listener {
 
    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
    public void place(BlockPlaceEvent var1) {
-      if (var1.getItemInHand().getPersistentDataContainer().has(this.key)) {
+      if (var1.getItemInHand().getType()==Material.LODESTONE && Starlight.id(var1.getItemInHand()).equals("charactergate:return_stone") && var1.getItemInHand().getPersistentDataContainer().has(this.key)) {
          String var2 = this.id(var1.getPlayer());
          if (var2.isEmpty()) {
             var1.setCancelled(true);

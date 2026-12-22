@@ -1,5 +1,16 @@
 # 변경 기록
 
+## CharacterGate 2.10.0 · 별빛 지팡이와 배낭 확장
+
+- Paper 26.2 서버용 CharacterGate 2.10.0과 CustomEnchants 2.1.2-ko.11, Fabric 26.2 클라이언트용 CharacterMap 1.9.0을 포함한다.
+- 별빛 지팡이는 10/256에서 시작한다. 바닥 우클릭으로 밝기 14 광원을 놓는다. 염료 혼색, 기본·숨쉬기·투명 모드, 청크별 한도를 지원한다. 재료와 조작은 INSTALL.md 참조.
+- 다이아몬드와 네더라이트 배낭은 새 모드에서 54·63칸을 한 화면에 표시한다. 기존 두 번째 페이지는 위쪽 확장 줄에 있다.
+- Paper 내부 ID, 접속 시 제작 정보 전송, REI 제작과 사용처 분리를 적용했다. 실제 바닐라 ID는 유지한다.
+- 기존 서버와 게임을 종료하고 월드·플러그인 데이터·기존 JAR을 백업한 뒤 ZIP의 server/plugins와 client/mods 내용을 각 위치에 설치한다. 중복 JAR을 제거한다.
+- 별도 Paper 테스트 서버 및 설치 도구에서 검증했다. 실제 Fabric 화면, REI R/U, 셰이더, 보호 플러그인 호환은 실기 확인이 필요하다. AxShulkers 이전과 JourneyMap 후속 작업은 포함하지 않는다.
+
+[설치와 복구](https://github.com/jjkkkk/minecraft_gate/blob/charactergate-v2.10.0/INSTALL.md) · [검증 기록](https://github.com/jjkkkk/minecraft_gate/blob/charactergate-v2.10.0/BUGS.md)
+
 ## CharacterGate 2.9.0 · 배낭과 한영 입력
 
 서버 plugins에 CharacterGate 2.9.0과 CustomEnchants 2.1.2-ko.11, 클라이언트 mods에 CharacterMap 1.8.0을 함께 적용하세요. Paper 26.2, Fabric 26.2용입니다.

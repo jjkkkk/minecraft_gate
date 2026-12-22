@@ -96,6 +96,7 @@ final class CaptureGifts implements Listener {
       var3.displayName(Component.text("유적 보관증 · 철 블록 " + var1 + "개"));
       var3.lore(List.of(Component.text("우클릭하면 최대 64개씩 꺼냅니다.")));
       var3.setMaxStackSize(1);
+      var3.getPersistentDataContainer().set(Starlight.ID,PersistentDataType.STRING,"charactergate:iron_credit");
       var3.getPersistentDataContainer().set(this.credit, PersistentDataType.STRING, var1.toString());
       var2.setItemMeta(var3);
       return var2;
@@ -107,6 +108,7 @@ final class CaptureGifts implements Listener {
          ItemStack var2 = var1.getItem();
          ItemMeta var3 = var2.getItemMeta();
          if (var3 != null) {
+            if(var1.getItem().getType()!=Material.PAPER||!Starlight.id(var1.getItem()).equals("charactergate:iron_credit"))return;
             String var4 = (String)var3.getPersistentDataContainer().get(this.credit, PersistentDataType.STRING);
             if (var4 != null) {
                var1.setCancelled(true);
@@ -135,6 +137,7 @@ final class CaptureGifts implements Listener {
    ItemStack box(int var1) {
       ItemStack var2 = new ItemStack(Material.YELLOW_SHULKER_BOX);
       BlockStateMeta var3 = (BlockStateMeta)var2.getItemMeta();
+      var3.getPersistentDataContainer().set(Starlight.ID,PersistentDataType.STRING,"charactergate:iron_box");
       ShulkerBox var4 = (ShulkerBox)var3.getBlockState();
       BigInteger[] var5 = this.value(var1).divideAndRemainder(BigInteger.valueOf(81L));
       Inventory var6 = var4.getInventory();

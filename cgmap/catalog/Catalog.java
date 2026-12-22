@@ -11,11 +11,13 @@ final class Catalog {
     static final int[] filters={9,12,15,18,21,27}, slots={18,27,36,45,54,63};
     static void add(ArrayList<Entry> list,Item item,String model,String label,String detail){
         var stack=new ItemStack(item); stack.set(DataComponents.CUSTOM_NAME,Component.literal(label));
+        Synced.stamp(stack,"charactergate:"+model);
         stack.set(DataComponents.ITEM_MODEL,Identifier.fromNamespaceAndPath("charactergate",model));
         list.add(new Entry(stack,Component.literal(detail)));
     }
     static ArrayList<Entry> entries(){
         var result=new ArrayList<Entry>();
+        add(result,Items.WARPED_FUNGUS_ON_A_STICK,"starlight","별빛 지팡이","초기 10/256 · 수선 불가 · 여러 칸 합산 · 횃불 +1, 석탄 또는 목탄과 판자 +4, 석탄 블록과 원목 +36 · 염료 혼색");
         String[] mods={"pickup","magnet","feed","night","water","speed","recovery","compress","refill","smelt","bulk"};
         String[] names={"자동 줍기","자석","자동 급식","야간 투시","수중 호흡","신속","사망 회수","자동 압축","아이템 보충","자동 제련","대용량"};
         Item[] items={Items.HOPPER,Items.COMPASS,Items.HAY_BLOCK,Items.GOLDEN_CARROT,Items.NAUTILUS_SHELL,Items.SUGAR,Items.RECOVERY_COMPASS,Items.PISTON,Items.DROPPER,Items.FURNACE,Items.CHEST};

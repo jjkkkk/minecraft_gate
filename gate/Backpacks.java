@@ -156,6 +156,7 @@ implements Listener {
         Backpacks backpacks = new Backpacks(gate);
         Bukkit.getPluginManager().registerEvents((Listener)backpacks, (Plugin)gate);
         backpacks.recipes();
+        backpacks.wand=new Starlight(gate);
         Diagnostics.install(gate);
         gate.getCommand("자석반경").setExecutor((sender,c,l,args)->{
             if(sender instanceof Player p&&p.isOp()&&args.length==1)backpacks.command(p,new String[]{"자석반경",args[0]});return true;
@@ -189,7 +190,41 @@ implements Listener {
     private void send(Player p,Object... fields){
         p.sendPluginMessage(gate,"charactergate:travel",gate.atlas.json.toJson(fields).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
-    @EventHandler public void forget(org.bukkit.event.player.PlayerQuitEvent e){states.remove(e.getPlayer().getUniqueId());}
+    @EventHandler public void forget(org.bukkit.event.player.PlayerQuitEvent e){wide.remove(e.getPlayer().getUniqueId());states.remove(e.getPlayer().getUniqueId());}
+    private final java.util.Set<UUID> wide=new java.util.HashSet<>();
+    private String ingredientId(ItemStack x){
+        if(x==null||x.isEmpty())return "air";
+        var id=Starlight.id(x);return id.isEmpty()?x.getType().getKey().getKey():id;
+    }
+    private void catalog(Player player){
+        send(player,"catalog210","begin");
+        var plain=net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        var batch=new java.util.ArrayList<Object>();
+        Bukkit.recipeIterator().forEachRemaining(r->{
+            if(!(r instanceof Keyed k)||!k.getKey().getNamespace().equals("charactergate"))return;
+            var name=k.getKey().getKey();
+            if(name.startsWith("bag_upgrade_")||name.startsWith("module_upgrade_"))return;
+            var out=r.getResult();var id=Starlight.id(out);if(id.isEmpty())return;
+            var grid=new java.util.ArrayList<String>();int width;
+            if(r instanceof ShapedRecipe sr){
+                var map=sr.getIngredientMap();width=sr.getShape()[0].length();
+                for(var row:sr.getShape())for(char c:row.toCharArray())
+                    grid.add(id.equals(Starlight.NAME)&&c=='L'?"#logs":name.equals("return_stone")?"#beds":ingredientId(map.get(c)));
+            }else if(r instanceof ShapelessRecipe sr){
+                for(var x:sr.getIngredientList())grid.add(ingredientId(x));
+                width=Math.min(3,grid.size());
+            }else return;
+            var meta=out.getItemMeta();
+            batch.add(new Object[]{id,out.getType().getKey().getKey(),meta.hasItemModel()?meta.getItemModel().toString():"",
+                meta.hasDisplayName()?plain.serialize(meta.displayName()):id,meta.hasLore()?meta.lore().stream().map(plain::serialize).toList():List.of(),width,grid});
+            if(batch.size()==12){send(player,"catalog210","items",batch);batch.clear();}
+        });
+        batch.add(new Object[]{"charactergate:iron_box","yellow_shulker_box","","점령 선물 상자",List.of("점령 보상"),0,List.of()});
+        batch.add(new Object[]{"charactergate:rest_coupon","paper","","휴식 추첨 쿠폰",List.of("휴식 보상"),0,List.of()});
+        batch.add(new Object[]{"charactergate:iron_credit","paper","","유적 보관증",List.of("철 블록 보관증"),0,List.of()});
+        send(player,"catalog210","items",batch);
+        send(player,"catalog210","end");
+    }
     private void sync(Player p){
         var id=p.getUniqueId();var session=gate.live.get(id);
         if(!p.getListeningPluginChannels().contains("charactergate:travel"))return;
@@ -212,7 +247,7 @@ implements Listener {
                     recipes.put(sr.getResult().getItemMeta().getItemModel().getKey(),sr.getShape()[0].length()+":"+String.join(",",list));
                 }
             });
-            send(p,"recipes278",recipes);
+            send(p,"recipes278",recipes);catalog(p);
         }
         states.put(id,sig);
         send(p,"state278",locks,mining);
@@ -268,7 +303,7 @@ implements Listener {
             if(args[1].equals("sweep")){
                 for(String raw:args[2].split(",")){
                     int k=Integer.parseInt(raw);
-                    if(k < -54 || k>35)return;
+                    if(k < -63 || k>35)return;
                     selected.add(k);
                 }
                 slot=Integer.parseInt(args[2].split(",")[0]);
@@ -323,7 +358,7 @@ implements Listener {
             if(put&&(locks>>i&1)!=0)continue;
             if(!selected.isEmpty()){
                 int visible=put||bag==null?i:i-bag.page*45;
-                if(!put&&bag!=null&&(visible<0||visible>=bag.pageSlots()))continue;
+                if(!put&&bag!=null&&(visible<0||!bag.wide&&visible>=bag.pageSlots()))continue;
                 if(!selected.contains(put?i:-visible-1))continue;
             }
             if(put&&bag!=null&&blocked(src[i]))continue;
@@ -343,6 +378,7 @@ implements Listener {
         else{System.arraycopy(b,0,bag.storage,0,b.length);bag.showPage(bag.page);}
         inv.setStorageContents(a);
     }
+    private Starlight wand;
     private void recipes() {
         ShapedRecipe shapedRecipe = new ShapedRecipe(new NamespacedKey((Plugin)this.gate, "backpack"), this.item(new Pack(Tier.LEATHER, null, false, false)));
         shapedRecipe.shape(new String[]{"LSL", "LCL", "LLL"});
@@ -623,6 +659,8 @@ implements Listener {
         }
         for (Module module : Module.values()) {
             if (!module.name().equals(string) || module.material != itemStack.getType()) continue;
+            var id=itemStack.getPersistentDataContainer().get(Starlight.ID,PersistentDataType.STRING);
+            if(id!=null&&!id.equals("charactergate:module_"+string.toLowerCase(Locale.ROOT)+"_"+moduleLevel(itemStack)))return null;
             return module;
         }
         return null;
@@ -632,6 +670,9 @@ implements Listener {
         if (itemStack == null || itemStack.getAmount() != 1 || !itemStack.hasItemMeta() || itemStack.getType() != Material.BARREL && itemStack.getType() != Material.RABBIT_HIDE) {
             return null;
         }
+        var p=itemStack.getPersistentDataContainer();
+        var id=p.get(Starlight.ID,PersistentDataType.STRING);
+        if(id!=null&&!id.equals("charactergate:bag_"+p.get(tierKey,PersistentDataType.INTEGER)))return null;
         return this.readPack(itemStack.getItemMeta().getPersistentDataContainer(), itemStack.getType() == Material.RABBIT_HIDE);
     }
 
@@ -681,6 +722,14 @@ implements Listener {
     private static boolean large(ItemStack x){return x!=null&&x.getAmount()>x.getMaxStackSize();}
     private final java.util.Map<String,ItemStack> clipboard=new java.util.HashMap<>();
     private void command(Player player, String[] stringArray) {
+        if(stringArray.length==1&&stringArray[0].equals("wide")){wide.add(player.getUniqueId());return;}
+        if(stringArray.length==3&&stringArray[0].equals("extra")){
+            if(player.getOpenInventory().getTopInventory().getHolder() instanceof Bag bag&&bag.wide&&bag.editing<0
+                &&bag.inventory==player.getOpenInventory().getTopInventory()&&player.getGameMode()==GameMode.SURVIVAL&&loggedIn(player)){
+                try{bag.extra(player,Integer.parseInt(stringArray[1]),stringArray[2].equals("1"));}catch(NumberFormatException ignored){}
+            }
+            return;
+        }
         if(stringArray.length>0&&stringArray[0].equals("ui")){organize(player,stringArray);return;}
         PlayerInventory playerInventory = player.getInventory();
         if (stringArray.length == 2 && stringArray[0].equals("container")) {
@@ -967,6 +1016,7 @@ implements Listener {
         try {
             Bag bag = this.load(pack);
             bag.block = block;
+            bag.wide=bag.storage.length>45&&wide.contains(player.getUniqueId());
             bag.showPage(0);
             player.openInventory(bag.inventory);
             bl = player.getOpenInventory().getTopInventory() == bag.inventory;
@@ -1137,6 +1187,7 @@ implements Listener {
         }
         if(n==bottom+7||n==bottom+8){
             inventoryClickEvent.setCancelled(true);
+            if(bag.wide)return;
             int next=bag.page+(n==bottom+8?1:-1);
             if(bag.hasPage(next)&&inventoryClickEvent.getCursor().isEmpty()){
                 Inventory previous=bag.inventory;
@@ -1532,12 +1583,33 @@ implements Listener {
             if(filterable(mod))return (flag(mod,key("allowlist"))?"허용 ":"차단 ")+filters(mod).size()+"종 · 닫으면 작동";
             return "켜짐 · 닫으면 작동";
         }
+        private boolean wide;
+        private void extra(Player p,int i,boolean right){
+            if(i<45||i>=storage.length)return;
+            capture();
+            var x=storage[i];var y=p.getItemOnCursor();
+            if(blocked(y))return;
+            if(y.isEmpty()){
+                if(x==null||x.isEmpty())return;
+                int take=Math.min(x.getMaxStackSize(),right?(x.getAmount()+1)/2:x.getAmount());
+                p.setItemOnCursor(x.asQuantity(take));consume(storage,i,take);
+            }else if(x==null||x.isEmpty()||x.isSimilar(y)){
+                int old=x==null?0:x.getAmount();
+                int add=Math.min(capacity(y)-old,right?1:y.getAmount());
+                if(add<=0)return;
+                storage[i]=y.asQuantity(old+add);
+                p.setItemOnCursor(add==y.getAmount()?null:y.asQuantity(y.getAmount()-add));
+            }else if(!right&&!large(x)){
+                storage[i]=y.clone();p.setItemOnCursor(x);
+            }
+            showPage(0);p.updateInventory();
+        }
         private void showPage(int n) {
             if(!hasPage(n))throw new IllegalArgumentException();
             editing=-1;page=n;
             int bottom=pageSlots();
             if(inventory==null||inventory.getSize()!=bottom+9)
-                inventory=Bukkit.createInventory(this,bottom+9,Component.text(pack.tier.label+" 배낭 · 하단 모듈"));
+                inventory=Bukkit.createInventory(this,bottom+9,Component.text((wide?"["+storage.length+"] ":"")+pack.tier.label+" 배낭 · 하단 모듈"));
             inventory.clear();
             for(int i=0;i<bottom;i++){
                 ItemStack x=storage[n*45+i];
@@ -1552,13 +1624,26 @@ implements Listener {
                 }else inventory.setItem(i,x);
             }
             for(int i=0;i<modules.length;i++)inventory.setItem(bottom+i,modules[i]);
-            var status=button(Material.NETHER_STAR,"★ 기본 배낭 지정 / 해제 · "+(n+1)+"/"+((storage.length+44)/45));
+            var status=button(Material.NETHER_STAR,wide?"★ 기본 배낭 지정 / 해제":"★ 기본 배낭 지정 / 해제 · "+(n+1)+"/"+((storage.length+44)/45));
             var lines=new java.util.ArrayList<Component>();
             for(ItemStack mod:modules)if(module(mod)!=null)lines.add(Component.text(module(mod).label+" · "+reason(mod)));
             lines.add(Component.text("장착 모듈 우클릭 · 설정 복사와 붙여넣기"));
             status.editMeta(meta->meta.lore(lines));inventory.setItem(bottom+6,status);
             if(n>0)inventory.setItem(bottom+7,button(Material.ARROW,"이전 페이지"));
-            if(hasPage(n+1))inventory.setItem(bottom+8,button(Material.ARROW,"다음 페이지"));
+            if(wide){
+                var marker=button(Material.PAPER,"확장 보관칸");
+                marker.editMeta(m->m.setItemModel(key("wide_"+storage.length)));
+                var list=new java.util.ArrayList<ItemStack>();
+                for(int i=45;i<storage.length;i++){
+                    var x=storage[i];
+                    if(large(x)){
+                        var icon=x.asOne();icon.editMeta(m->m.getPersistentDataContainer().set(key("bulk_count"),PersistentDataType.INTEGER,x.getAmount()));
+                        list.add(icon);
+                    }else list.add(x==null?ItemStack.empty():x);
+                }
+                marker.setData(io.papermc.paper.datacomponent.DataComponentTypes.CONTAINER,io.papermc.paper.datacomponent.item.ItemContainerContents.containerContents(list));
+                inventory.setItem(bottom+8,marker);
+            }else if(hasPage(n+1))inventory.setItem(bottom+8,button(Material.ARROW,"다음 페이지"));
         }
         private void capture(){
             if(editing>=0)return;

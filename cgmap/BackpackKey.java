@@ -19,7 +19,26 @@ public final class BackpackKey implements ClientModInitializer {
    private static final String COMMAND = "charactergate:backpack";
    private static KeyMapping open;
 
+   private boolean reduced;
+   private void fit(Minecraft mc){
+      var screen=mc.gui.screen();var window=mc.getWindow();
+      if(screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen){
+         String title=screen.getTitle().getString();
+         if(title.endsWith("배낭 · 하단 모듈")&&title.startsWith("[")){
+            int need=title.startsWith("[63]")?264:246;
+            if(window.getGuiScaledHeight()<need&&window.getGuiScale()>1){
+               reduced=true;
+               window.setGuiScale(Math.max(1,window.getHeight()/need));
+               screen.resize(window.getGuiScaledWidth(),window.getGuiScaledHeight());
+            }
+            return;
+         }
+      }
+      if(reduced){reduced=false;mc.resizeGui();}
+   }
    public void onInitializeClient() {
+      ClientTickEvents.END_CLIENT_TICK.register(this::fit);
+      Glow.init();
       open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.charactermap.open_backpack", 66, Category.INVENTORY));
       ClientTickEvents.END_CLIENT_TICK.register((EndTick)var0 -> {
          InputSupport.tick(var0);

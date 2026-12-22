@@ -1,5 +1,15 @@
 # 제작 예정 목록
 
+## 다음 우선 항목 · 제작 미승인
+
+| 예상 점수 | 번호 | 내용 |
+|---|---|---|
+| 10 | R16·R17·R23 | AxShulkers H2·SQLite와 셜커 원본 대조, 27칸·색·이름·메타데이터 보존, 백업·충돌 격리·재시작·롤백 검증. 설치 없이 열기와 동시 접근 차단. 금지 재료·월드, 대기시간, 문구·소리는 후보 |
+| 7 | 셜커·배낭 미리보기 | Gate와 CharacterMap 연동. 두 보관함 호버 시 아이콘 격자와 종류별 합계. 다른 옵션의 아이템 구분, 숨김과 조회 권한 유지 |
+| 5 | R09·P08 | JourneyMap 클릭한 이동석 중심과 확대 실기 점검, 3×3·5×5 전환, 라벨 가림 개선 |
+
+[메모장](https://github.com/jjkkkk/minecraft_gate/issues/1#issuecomment-7945013939) · 2.10.0 구현 범위는 R18~22·R24·P01·P12·P13 및 선택 1·4·9·10. [배포 상태 #6](https://github.com/jjkkkk/minecraft_gate/issues/6).
+
 [2.9.0 공개 완료](https://github.com/jjkkkk/minecraft_gate/releases/tag/charactergate-v2.9.0). R01·R04, 선택 2·3·5·6·8 포함. V01 실기 검증 예정.
 
 예상 작업량은 1~10점이며 큰 순으로 정렬한다. 승인 상태와 우선순위는 별도다. 오류 재현 정보는 [BUGS.md](BUGS.md) 참조.
