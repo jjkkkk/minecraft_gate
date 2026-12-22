@@ -70,7 +70,7 @@ public final class Verify extends JavaPlugin {
             require((boolean)call(contents,"accepts",kind,Material.DIAMOND) && !(boolean)call(contents,"accepts",kind,Material.STONE),"allow list");
             mods[3].editMeta(m->m.getPersistentDataContainer().set(key("allowlist"),PersistentDataType.BYTE,(byte)0));
             require(!(boolean)call(contents,"accepts",kind,Material.DIAMOND) && (boolean)call(contents,"accepts",kind,Material.STONE),"block list");
-            for (String type:List.of("pickup","magnet","feed","night","water","speed","recovery","compress","refill","smelt")){
+            for (String type:List.of("pickup","magnet","feed","night","water","speed","recovery","compress","refill","smelt","bulk")){
                 var mod=recipe("backpack_module_"+type);
                 mod.editMeta(m->{m.getPersistentDataContainer().set(key("filter"),PersistentDataType.STRING,"STONE");m.getPersistentDataContainer().set(key("disabled"),PersistentDataType.BYTE,(byte)1);});
                 for(int level=1;level<=5;level++){
@@ -175,6 +175,93 @@ public final class Verify extends JavaPlugin {
             getLogger().info("PASS box sort, sweep, bag sort/transfer, nesting protection, toggle");
             player.closeInventory();pi.clear();
             getLogger().info("PASS lock, sort, transfer conservation");
+            var bulk=recipe("backpack_module_bulk");
+            for(int t=1;t<=5;t++)bulk=craft(bulk,recipe("module_kit_"+t));
+            var test=recipe("backpack");
+            test.editMeta(m->m.getPersistentDataContainer().set(key("backpack_id"),PersistentDataType.STRING,UUID.randomUUID().toString()));
+            var data=call(packs,"pack",test);
+            var b=call(packs,"load",data);
+            ((ItemStack[])field(b,"modules"))[0]=bulk;
+            for(int k=0;k<8;k++)require(call(b,"insert",ItemStack.of(Material.DIAMOND,64))==null,"insert "+k);
+            call(packs,"save",b);
+            var bigFile=java.nio.file.Path.of("bulk290.bin");
+            if(java.nio.file.Files.exists(bigFile)){
+                var old=ItemStack.deserializeBytes(java.nio.file.Files.readAllBytes(bigFile));
+                var prior=call(packs,"load",call(packs,"pack",old));
+                require(((ItemStack[])field(prior,"storage"))[0].getAmount()==512,"restart bulk");
+                getLogger().info("PASS bulk restart");
+            }
+            java.nio.file.Files.write(bigFile,test.serializeAsBytes());
+            b=call(packs,"load",data);
+            call(b,"showPage",0);call(b,"capture");
+            var bs=(ItemStack[])field(b,"storage");
+            require(bs[0].getAmount()==512&&bs[1]==null,"512 persisted");
+            var bi=(Inventory)field(b,"inventory");
+            require(bi.getSize()==27&&bi.getItem(0).getAmount()==1,"safe display");
+            for(int k=1;k<bs.length;k++)bs[k]=ItemStack.of(Material.STONE,64);
+            require(!(boolean)call(b,"unpack",player)&&bs[0].getAmount()==512,"no space");
+            Arrays.fill(bs,1,bs.length,null);
+            require((boolean)call(b,"unpack",player)&&bs[7].getAmount()==64&&bs[8]==null,"unpack");
+            require(Arrays.stream(bs).filter(Objects::nonNull).mapToInt(ItemStack::getAmount).sum()==512,"conservation");
+            getLogger().info("PASS bulk 512, safe display, capacity refusal and split");
+            var dest=call(packs,"load",data);
+            var dl=(ItemStack[])field(dest,"modules");
+            dl[0]=recipe("backpack_module_pickup");
+            var sel=dest.getClass().getDeclaredField("editing");sel.setAccessible(true);sel.setInt(dest,0);
+            dl[0].editMeta(m->m.getPersistentDataContainer().set(key("filter"),PersistentDataType.STRING,"APPLE"));
+            call(dest,"copySettings",player,false);
+            var target=call(packs,"load",call(packs,"pack",bag));
+            var tl=(ItemStack[])field(target,"modules");
+            tl[0]=craft(recipe("backpack_module_pickup"),recipe("module_kit_1"));
+            sel.setInt(target,0);call(target,"copySettings",player,true);
+            require(call(packs,"filters",tl[0]).equals(List.of("APPLE"))&&call(packs,"moduleLevel",tl[0]).equals(1),"copy");
+            pi.setItem(9,test);pi.setItem(0,bag);pi.setItem(40,bag);
+            require(call(packs,"carried",player).equals(List.of(data,call(packs,"pack",bag))),"order and dedup");
+            pi.clear();
+            getLogger().info("PASS copy filter, rank preserved, carried order and dedup");
+            var first=test.clone();
+            first.editMeta(m->m.getPersistentDataContainer().set(key("backpack_id"),PersistentDataType.STRING,UUID.randomUUID().toString()));
+            var second=test.clone();
+            second.editMeta(m->m.getPersistentDataContainer().set(key("backpack_id"),PersistentDataType.STRING,UUID.randomUUID().toString()));
+            Object firstPack=call(packs,"pack",first), secondPack=call(packs,"pack",second);
+            var a1=call(packs,"load",firstPack);var a2=call(packs,"load",secondPack);
+            var slots1=(ItemStack[])field(a1,"storage");
+            Arrays.setAll(slots1,i->ItemStack.of(Material.STONE,i==0?62:64));
+            for(var bb:List.of(a1,a2)){
+                ((ItemStack[])field(bb,"modules"))[0]=recipe("backpack_module_pickup");call(packs,"save",bb);
+            }
+            pi.setItem(9,first);pi.setItem(0,second);
+            actor.setPos(130.5,170,130.5);player.getLocation().getChunk().load();player.setCanPickupItems(true);
+            var drop=player.getWorld().dropItem(player.getLocation(),ItemStack.of(Material.STONE,12));
+            drop.setPickupDelay(0);
+            require(drop.isValid(),"spawn valid");
+            call(packs,"collect",new org.bukkit.event.player.PlayerAttemptPickupItemEvent(player,drop,0));
+            require(!drop.isValid(),"pickup consumed");
+            require(((ItemStack[])field(call(packs,"load",firstPack),"storage"))[0].getAmount()==64,"first filled");
+            require(((ItemStack[])field(call(packs,"load",secondPack),"storage"))[0].getAmount()==10,"second remainder");
+            pi.clear();
+            getLogger().info("PASS two bag pickup 2 + 10");
+            pi.setItem(9,test);pi.setItem(0,second);
+            call(packs,"openItem",player,9);
+            var bulkView=player.getOpenInventory();
+            require(bulkView.getTopInventory().getSize()==27,"leather screen");
+            var fav=new org.bukkit.event.inventory.InventoryClickEvent(bulkView,org.bukkit.event.inventory.InventoryType.SlotType.CONTAINER,
+              24,org.bukkit.event.inventory.ClickType.LEFT,org.bukkit.event.inventory.InventoryAction.PICKUP_ALL);
+            call(packs,"click",fav);player.closeInventory();
+            call(packs,"command",player,(Object)new String[0]);
+            var viewed=player.getOpenInventory().getTopInventory().getHolder();
+            require(field(viewed,"pack").equals(data),"favorite");
+            call(packs,"organize",player,new String[]{"ui","out","0"});
+            require(Arrays.stream(pi.getStorageContents()).filter(x->x!=null&&x.getType()==Material.DIAMOND).mapToInt(ItemStack::getAmount).sum()==512,"withdraw 512");
+            require(Arrays.stream(pi.getStorageContents()).filter(Objects::nonNull).noneMatch(x->x.getAmount()>x.getMaxStackSize()),"native size");
+            call(packs,"organize",player,new String[]{"ui","in","0"});
+            require(((ItemStack[])field(viewed,"storage"))[0].getAmount()==512,"deposit 512");
+            player.closeInventory();
+            var older=first.clone();older.editMeta(m->m.getPersistentDataContainer().remove(key("item_id")));
+            pi.setItem(20,older);call(packs,"migrate",player);
+            require(call(packs,"pack",pi.getItem(20)).equals(firstPack)&&pi.getItem(20).getPersistentDataContainer().has(key("item_id")),"old migration");
+            pi.clear();
+            getLogger().info("PASS favorite B, 512 transfer both ways, legacy id");
             actor.setPos(130.5,170,130.5);
             var site=player.getWorld().getBlockAt(130,90,130);
             site.getChunk().load();site.setType(Material.AIR);site.getRelative(0,1,0).setType(Material.AIR);site.getRelative(0,-1,0).setType(Material.STONE);
@@ -207,7 +294,7 @@ public final class Verify extends JavaPlugin {
             require(Bukkit.getPluginCommand("제작목록")!=null,"guide registered");
             getLogger().info("PASS recovery recipe, death placement, owner, identifier, void loss, keepInventory");
             getLogger().info("PASS compression, refill, smelting, guide, mining gesture both modes and neutral destination");
-            getLogger().info("PASS two pages, identifier, metadata, installed module, 5 bag upgrades and 50 module upgrades");
+            getLogger().info("PASS two pages, identifier, metadata, installed module, 5 bag upgrades and 55 module upgrades");
         }catch(Throwable t){getLogger().log(java.util.logging.Level.SEVERE,"RECOVERY TEST FAILED",t);}
         Bukkit.shutdown();
     });}

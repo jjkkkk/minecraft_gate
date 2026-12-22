@@ -125,6 +125,7 @@ import org.bukkit.util.Vector;
 public final class Backpacks
 implements Listener {
     private static final int OFF_HAND_SLOT = 40;
+    private static final int[] MULT = {1,2,3,4,6,8};
     private static final int PAGE_SIZE = 45;
     private static final int MODULE_START = 45;
     private static final int PREVIOUS = 52;
@@ -221,6 +222,44 @@ implements Listener {
             send(p,"preview278",b.id.toString(),text);
         }catch(Exception ex){fail(p,ex);}
     }
+    // Native carrier and logical item identity stay separate on Paper.
+    private void identity(org.bukkit.inventory.meta.ItemMeta meta,NamespacedKey id){
+        meta.setItemModel(id);
+        meta.getPersistentDataContainer().set(key("item_id"),PersistentDataType.STRING,id.toString());
+    }
+    private ItemStack oldKit(ItemStack kit){
+        var copy=kit.clone();
+        copy.editMeta(m->m.getPersistentDataContainer().remove(key("item_id")));
+        return copy;
+    }
+    private void migrate(Player player){
+        var inv=player.getInventory();
+        for(int i:ORDER){
+            var stack=inv.getItem(i);
+            if(stack==null||!stack.hasItemMeta()||stack.getPersistentDataContainer().has(key("item_id")))continue;
+            Pack pack=pack(stack);
+            Module mod=module(stack);
+            if(pack!=null){
+                identify(inv,i,pack);continue;
+            }
+            if(mod!=null){
+                setLevel(stack,Tier.values()[moduleLevel(stack)]);inv.setItem(i,stack);continue;
+            }
+            int tier=stack.getPersistentDataContainer().getOrDefault(key("kit"),PersistentDataType.INTEGER,0);
+            if(stack.getType()==Material.PAPER&&tier>0&&tier<Tier.values().length){
+                boolean module=key("module_kit_"+tier).equals(stack.getItemMeta().getItemModel());
+                stack.editMeta(m->identity(m,key((module?"module_kit_":"kit_")+tier)));
+                inv.setItem(i,stack);
+            }
+        }
+    }
+    private String sortKey(ItemStack x){
+        if(x.hasItemMeta()){
+            var model=x.getItemMeta().getItemModel();
+            if(model!=null&&model.getNamespace().equals(tierKey.getNamespace()))return model.toString();
+        }
+        return x.getType().getKey().toString();
+    }
     private void organize(Player p,String[] args){
         if(args.length!=3||p.getGameMode()==GameMode.SPECTATOR||!p.getItemOnCursor().isEmpty())return;
         int slot;
@@ -246,7 +285,7 @@ implements Listener {
         if(args[1].equals("sort")){
             var items=new java.util.ArrayList<ItemStack>();
             for(int i=9;i<36;i++)if((locks>>i&1)==0&&a[i]!=null)items.add(a[i]);
-            items.sort(java.util.Comparator.comparing(s->s.getType().name()));
+            items.sort(java.util.Comparator.comparing(this::sortKey));
             for(int i=9,j=0;i<36;i++)if((locks>>i&1)==0)a[i]=j<items.size()?items.get(j++):null;
             inv.setStorageContents(a);return;
         }
@@ -260,6 +299,7 @@ implements Listener {
                 ItemStack mod=bag.modules[slot];
                 if(module(mod)==null)return;
                 boolean disabled=flag(mod,key("disabled"));
+                if(!disabled&&module(mod)==Module.BULK&&!bag.unpack(p))return;
                 mod.editMeta(m->m.getPersistentDataContainer().set(key("disabled"),PersistentDataType.BYTE,(byte)(disabled?0:1)));
                 bag.showPage(bag.page);
                 return;
@@ -270,7 +310,7 @@ implements Listener {
         if(bag==null&&box.getLocation()!=null&&placed(box.getLocation().getBlock())!=null)return;
         var b=bag==null?box.getStorageContents():bag.storage.clone();
         if(args[1].equals("boxsort")){
-            Arrays.sort(b,java.util.Comparator.nullsLast(java.util.Comparator.comparing(x->x.getType().name())));
+            Arrays.sort(b,java.util.Comparator.nullsLast(java.util.Comparator.comparing(this::sortKey)));
             if(bag==null)box.setStorageContents(b);
             else{System.arraycopy(b,0,bag.storage,0,b.length);bag.showPage(bag.page);}
             return;
@@ -293,7 +333,7 @@ implements Listener {
             for(int pass=0;pass<2;pass++)for(int j=0;j<dst.length&&left>0;j++){
                 if(!put&&(locks>>j&1)!=0)continue;
                 var y=dst[j];if(pass==0?(y==null||!x.isSimilar(y)):y!=null)continue;
-                int before=y==null?0:y.getAmount(),count=Math.min(left,Math.min(x.getMaxStackSize(),put?box.getMaxStackSize():64)-before);
+                int before=y==null?0:y.getAmount(),count=Math.min(left,(put&&bag!=null?bag.capacity(x):Math.min(x.getMaxStackSize(),put?box.getMaxStackSize():64))-before);
                 if(count<=0)continue;
                 dst[j]=x.asQuantity(before+count);left-=count;
             }
@@ -458,16 +498,17 @@ implements Listener {
             case SPEED->"이동 속도 증가";
             case COMPRESS->"지원 재료 9개를 블록으로 압축";
             case REFILL->"주 손의 같은 아이템을 배낭에서 보충";
+            case BULK->"중첩 가능 아이템 보관량 ×"+MULT[rank]+" · 해제 시 자동 분배";
             case SMELT->"석탄 또는 숯으로 원광 제련";
             case RECOVERY->"사망 시 주변에 설치 · 공허에서는 소실";
         };
         meta.customName(Component.text(mod.label+" 모듈 ("+(rank==0?"기본":Tier.values()[rank].label)+")"));
-        meta.lore(List.of(Component.text(ability),Component.text(mod==Module.RECOVERY?"배낭 장착 시 작동":"보조 손에 배낭을 들고 닫으면 작동"),Component.text("장착 후 Alt+우클릭 전환 · 우클릭 설정")));
+        meta.lore(List.of(Component.text(ability),Component.text(mod==Module.RECOVERY?"배낭 장착 시 작동":"소지품에 넣고 배낭을 닫으면 작동"),Component.text("장착 후 Alt+우클릭 전환 · 우클릭 설정")));
     }
     private void setLevel(ItemStack stack, Tier tier) {
         Module mod=module(stack);
         stack.editMeta(meta -> {
-            meta.setItemModel(key("module_"+mod.name().toLowerCase(Locale.ROOT)+"_"+tier.ordinal()));
+            identity(meta,key("module_"+mod.name().toLowerCase(Locale.ROOT)+"_"+tier.ordinal()));
             meta.getPersistentDataContainer().set(key("module_level"), PersistentDataType.INTEGER, tier.ordinal());
             describe(meta,mod,tier.ordinal());
         });
@@ -476,7 +517,7 @@ implements Listener {
     private ItemStack kit(Tier tier) {
         ItemStack stack = ItemStack.of(Material.PAPER);
         stack.editMeta(meta -> {
-            meta.setItemModel(key("kit_"+tier.ordinal()));
+            identity(meta,key("kit_"+tier.ordinal()));
             meta.customName(Component.text(tier.label + " 강화 키트"));
             meta.getPersistentDataContainer().set(key("kit"), PersistentDataType.INTEGER, tier.ordinal());
         });
@@ -484,7 +525,7 @@ implements Listener {
     }
 
     private ItemStack moduleKit(Tier tier){
-        var s=kit(tier);s.editMeta(m->{m.setItemModel(key("module_kit_"+tier.ordinal()));m.customName(Component.text(tier.label+" 모듈 강화 키트"));});return s;
+        var s=kit(tier);s.editMeta(m->{identity(m,key("module_kit_"+tier.ordinal()));m.customName(Component.text(tier.label+" 모듈 강화 키트"));});return s;
     }
     private void upgradeRecipe(String name, ItemStack result, Material base, Tier tier) {
         ShapelessRecipe recipe = new ShapelessRecipe(key(name), result);
@@ -497,8 +538,8 @@ implements Listener {
         guide.addIngredient(new org.bukkit.inventory.RecipeChoice.ExactChoice(bag?kit(tier):moduleKit(tier)));
         Bukkit.addRecipe(guide);
         recipe.addIngredient(base);
-        ItemStack legacy=kit(tier); legacy.editMeta(meta->meta.setItemModel(null));
-        recipe.addIngredient(new org.bukkit.inventory.RecipeChoice.ExactChoice(bag?List.of(kit(tier),legacy):List.of(moduleKit(tier),kit(tier),legacy)));
+        ItemStack legacy=oldKit(kit(tier)); legacy.editMeta(meta->meta.setItemModel(null));
+        recipe.addIngredient(new org.bukkit.inventory.RecipeChoice.ExactChoice(bag?List.of(kit(tier),oldKit(kit(tier)),legacy):List.of(moduleKit(tier),oldKit(moduleKit(tier)),kit(tier),oldKit(kit(tier)),legacy)));
         Bukkit.addRecipe(recipe);
     }
 
@@ -518,7 +559,7 @@ implements Listener {
         for(Tier tier:Tier.values()) {
             int n=tier.ordinal();
             Component page=Component.text(tier.label+" 등급\n보관 "+tier.slots+"칸 · 모듈 "+tier.modules()+"칸\n필터 "+FILTER_SLOTS[n]+"칸\n압축·보충·제련 처리량 "+(n+1)+"\n급식 허기 기준 "+(14+n)+"\n상태 효과 "+(11+2*n)+"초");
-            page=page.append(Component.text("\n회수 반경 "+(3+n)+"칸")); if(n>0) page=page.append(Component.text("\n배낭 키트: ")).append(Component.translatable(materialName(ingredient("kit-core",Material.BOOK)))).append(Component.text(" + ")).append(Component.translatable(materialName(tier.material))).append(Component.text(" ×"+(n==5?1:4)));
+            page=page.append(Component.text("\n대용량 ×"+MULT[n]+" · 회수 반경 "+(3+n)+"칸")); if(n>0) page=page.append(Component.text("\n배낭 키트: ")).append(Component.translatable(materialName(ingredient("kit-core",Material.BOOK)))).append(Component.text(" + ")).append(Component.translatable(materialName(tier.material))).append(Component.text(" ×"+(n==5?1:4)));
             pages.add(page);
         }
         for(Module m:Module.values()) {
@@ -539,7 +580,7 @@ implements Listener {
         itemStack.editMeta(itemMeta -> {
             itemMeta.customName((Component)Component.text((String)(pack.tier.label + " \ubc30\ub0ad")));
             itemMeta.lore(List.of(Component.text("B · 열기 / 가방 위에서 B · 선택 열기"),Component.text((String)("\ubcf4\uad00 " + pack.tier.slots + "\uce78 \u00b7 \ubaa8\ub4c8 " + pack.tier.modules() + "\uce78")), Component.text((String)"\uc6b0\ud074\ub9ad \uc5f4\uae30 \u00b7 \uc6c5\ud06c\ub9ac\uace0 \uc6b0\ud074\ub9ad \uc124\uce58")));
-            itemMeta.setItemModel(key("bag_"+pack.tier.ordinal()));
+            identity(itemMeta,key("bag_"+pack.tier.ordinal()));
             itemMeta.setMaxStackSize(Integer.valueOf(1));
             this.writePack(itemMeta.getPersistentDataContainer(), pack);
         });
@@ -551,7 +592,7 @@ implements Listener {
         itemStack.editMeta(itemMeta -> {
             describe(itemMeta,module,0);
             itemMeta.setMaxStackSize(Integer.valueOf(1));
-            itemMeta.setItemModel(key("module_"+module.name().toLowerCase(Locale.ROOT)+"_0"));
+            identity(itemMeta,key("module_"+module.name().toLowerCase(Locale.ROOT)+"_0"));
             itemMeta.getPersistentDataContainer().set(this.moduleKey, PersistentDataType.STRING, module.name());
         });
         return itemStack;
@@ -628,7 +669,7 @@ implements Listener {
             playerInventory.setItem(n, this.item(pack2));
         }
         ItemStack current=playerInventory.getItem(n);
-        if(!key("bag_"+pack2.tier.ordinal()).equals(current.getItemMeta().getItemModel())) {current.editMeta(meta->meta.setItemModel(key("bag_"+pack2.tier.ordinal())));playerInventory.setItem(n,current);}
+        if(!current.getPersistentDataContainer().has(key("item_id"))||!key("bag_"+pack2.tier.ordinal()).equals(current.getItemMeta().getItemModel())) {current.editMeta(meta->identity(meta,key("bag_"+pack2.tier.ordinal())));playerInventory.setItem(n,current);}
         return pack2;
     }
 
@@ -636,6 +677,9 @@ implements Listener {
         return pack.id != null ? pack : new Pack(pack.tier, UUID.randomUUID(), pack.legacyPickup, pack.pickupPaused);
     }
 
+    private static final int[] ORDER=java.util.stream.IntStream.range(0,37).map(i->i==36?40:(i+9)%36).toArray();
+    private static boolean large(ItemStack x){return x!=null&&x.getAmount()>x.getMaxStackSize();}
+    private final java.util.Map<String,ItemStack> clipboard=new java.util.HashMap<>();
     private void command(Player player, String[] stringArray) {
         if(stringArray.length>0&&stringArray[0].equals("ui")){organize(player,stringArray);return;}
         PlayerInventory playerInventory = player.getInventory();
@@ -686,6 +730,11 @@ implements Listener {
             player.sendMessage("강화는 제작대에서, 모듈 설정은 배낭 안에서 변경하세요.");
             return;
         }
+        String favorite=gate.live.get(player.getUniqueId()).data().getString("favorite-pack","");
+        for(int i:ORDER){
+            Pack candidate=pack(playerInventory.getItem(i));
+            if(candidate!=null&&candidate.id!=null&&candidate.id.toString().equals(favorite)){openItem(player,i);return;}
+        }
         int slot = backpackSlot(playerInventory, true);
         if (slot >= 0) openItem(player, slot);
         else player.sendMessage("소지품에 배낭이 없습니다.");
@@ -734,6 +783,10 @@ implements Listener {
 
     @EventHandler(priority=EventPriority.HIGH)
     public void interact(PlayerInteractEvent playerInteractEvent) {
+        ItemStack held=playerInteractEvent.getItem();
+        if(module(held)!=null||held!=null&&held.getPersistentDataContainer().has(key("kit"))){
+            playerInteractEvent.setUseItemInHand(Event.Result.DENY);return;
+        }
         Placed placed;
         if (playerInteractEvent.getHand() != EquipmentSlot.HAND || !this.loggedIn(playerInteractEvent.getPlayer()) || playerInteractEvent.getAction() != Action.RIGHT_CLICK_AIR && playerInteractEvent.getAction() != Action.RIGHT_CLICK_BLOCK || playerInteractEvent.getAction() == Action.RIGHT_CLICK_BLOCK && playerInteractEvent.useInteractedBlock() == Event.Result.DENY && playerInteractEvent.useItemInHand() == Event.Result.DENY) {
             return;
@@ -774,6 +827,7 @@ implements Listener {
     @EventHandler(priority=EventPriority.HIGHEST, ignoreCancelled=true)
     public void validatePlace(BlockPlaceEvent blockPlaceEvent) {
         Pack pack = this.pack(blockPlaceEvent.getItemInHand());
+        if(module(blockPlaceEvent.getItemInHand())!=null){blockPlaceEvent.setCancelled(true);return;}
         if (pack != null && (!this.loggedIn(blockPlaceEvent.getPlayer()) || !blockPlaceEvent.getPlayer().isSneaking() || blockPlaceEvent.getHand() != EquipmentSlot.HAND || blockPlaceEvent.getPlayer().getGameMode() != GameMode.SURVIVAL || pack.id != null && this.open.contains(pack.id))) {
             blockPlaceEvent.setCancelled(true);
         }
@@ -848,7 +902,7 @@ implements Listener {
                     ItemStack result = input.clone();
                     result.editMeta(meta -> {
                         meta.getPersistentDataContainer().set(tierKey, PersistentDataType.INTEGER, level);
-                        meta.setItemModel(key("bag_"+level));
+                        identity(meta,key("bag_"+level));
                         meta.customName(Component.text(tier.label + " 배낭"));
                         meta.lore(item(new Pack(tier, null, false, false)).getItemMeta().lore());
                     });
@@ -877,7 +931,7 @@ implements Listener {
             k.getKey().getKey().contains("_upgrade_")) event.setCancelled(true);
         if (event.getBlock().getState() instanceof org.bukkit.block.Crafter crafter) {
             for (ItemStack ingredient : crafter.getInventory().getContents())
-                if (pack(ingredient) != null || module(ingredient) != null) event.setCancelled(true);
+                if (pack(ingredient) != null || module(ingredient) != null || ingredient!=null&&ingredient.getPersistentDataContainer().has(key("kit"))) event.setCancelled(true);
         }
     }
 
@@ -938,6 +992,13 @@ implements Listener {
         Bag bag = new Bag(pack);
         for (n = 0; n < bag.storage.length; ++n) {
             bag.storage[n] = yamlConfiguration.getItemStack("items." + n);
+            if(yamlConfiguration.contains("counts."+n)){
+                int count=yamlConfiguration.getInt("counts."+n);
+                var x=bag.storage[n];
+                if(x==null||count<=0||x.getMaxStackSize()<=1||count>x.getMaxStackSize()*8)
+                    throw new IllegalStateException("대용량 수량 오류 "+n);
+                x.setAmount(count);
+            }
         }
         for (n = 0; n < bag.modules.length; ++n) {
             bag.modules[n] = yamlConfiguration.getItemStack("modules." + n);
@@ -945,7 +1006,7 @@ implements Listener {
             Module type=module(savedModule);
             if(type!=null) {
                 var model=key("module_"+type.name().toLowerCase(Locale.ROOT)+"_"+moduleLevel(savedModule));
-                int rank=moduleLevel(savedModule); savedModule.editMeta(meta->{meta.setItemModel(model);describe(meta,type,rank);});
+                int rank=moduleLevel(savedModule); savedModule.editMeta(meta->{identity(meta,model);describe(meta,type,rank);});
             }
             if (pack.pickupPaused && module(savedModule) == Module.PICKUP &&
                 !savedModule.getItemMeta().getPersistentDataContainer().has(key("disabled"), PersistentDataType.BYTE)) {
@@ -961,13 +1022,17 @@ implements Listener {
         yamlConfiguration.set("size", bag.storage.length);
         yamlConfiguration.set("module-slots", bag.modules.length);
         for (n = 0; n < bag.storage.length; ++n) {
-            yamlConfiguration.set("items." + n, bag.storage[n]);
+            var x=bag.storage[n];
+            if(large(x)){
+                yamlConfiguration.set("items."+n,x.asOne());
+                yamlConfiguration.set("counts."+n,x.getAmount());
+            }else yamlConfiguration.set("items." + n,x);
         }
         for (n = 0; n < bag.modules.length; ++n) {
             yamlConfiguration.set("modules." + n, bag.modules[n]);
         }
         Profiles.write(this.directory.resolve(String.valueOf(bag.pack.id) + ".yml"), yamlConfiguration);
-        previews.put(bag.pack.id,summary(bag));revision++;
+        snapshots.remove(bag.pack.id);previews.put(bag.pack.id,summary(bag));revision++;
     }
 
     @EventHandler
@@ -975,6 +1040,7 @@ implements Listener {
         InventoryHolder inventoryHolder = inventoryCloseEvent.getInventory().getHolder();
         if (inventoryHolder instanceof Bag) {
             Bag bag = (Bag)inventoryHolder;
+            if(inventoryCloseEvent.getInventory()!=bag.inventory)return;
             bag.capture();
             this.persistClosed(bag, (Player)inventoryCloseEvent.getPlayer());
         }
@@ -1010,20 +1076,30 @@ implements Listener {
             inventoryClickEvent.setCancelled(true);
             return;
         }
+        Player viewer=(Player)inventoryHolder;
+        int bottom=bag.pageSlots();
+        if(bag.inventory!=inventoryClickEvent.getView().getTopInventory()){inventoryClickEvent.setCancelled(true);return;}
         if (bag.editing >= 0) {
             inventoryClickEvent.setCancelled(true);
             if (inventoryClickEvent.getClick() != ClickType.LEFT && inventoryClickEvent.getClick() != ClickType.RIGHT) return;
             int slot = inventoryClickEvent.getRawSlot();
             ItemStack mod = bag.modules[bag.editing];
-            if (slot == 53) bag.showPage(bag.page);
-            else if (slot == 45 || (slot == 46 && filterable(mod))) {
-                NamespacedKey setting = key(slot == 45 ? "disabled" : "allowlist");
+            if (slot == bottom+8) bag.showPage(bag.page);
+            else if(slot==bottom+2||slot==bottom+3){
+                bag.copySettings(viewer,slot==bottom+3);
+                bag.settings();
+            }else if(slot==bottom+7&&filterable(mod)){
+                bag.offset=bag.offset==0&&filterSlots(mod)>bottom?bottom:0;bag.settings();
+            }
+            else if (slot == bottom || (slot == bottom+1 && filterable(mod))) {
+                NamespacedKey setting = key(slot == bottom ? "disabled" : "allowlist");
                 boolean active = flag(mod,setting);
+                if(!active&&module(mod)==Module.BULK&&!bag.unpack(viewer))return;
                 mod.editMeta(meta -> meta.getPersistentDataContainer().set(setting,PersistentDataType.BYTE,(byte)(active ? 0 : 1)));
                 bag.settings();
             } else if (filterable(mod)) {
                 var filters = filters(mod);
-                if (slot >= 0 && slot < filters.size()) filters.remove(slot);
+                if (slot >= 0 && slot < bottom && slot+bag.offset < filters.size()) filters.remove(slot+bag.offset);
                 else if (inventoryClickEvent.getClickedInventory() == ((Player)inventoryHolder).getInventory()) {
                     ItemStack sample = inventoryClickEvent.getCurrentItem();
                     if (sample == null || filters.size() >= filterSlots(mod) || filters.contains(sample.getType().name())) return;
@@ -1048,26 +1124,85 @@ implements Listener {
             return;
         }
         int n = inventoryClickEvent.getRawSlot();
-        if (n == 52 || n == 53) {
+        if(n==bottom+6){
             inventoryClickEvent.setCancelled(true);
-            if (bag.hasPage(bag.page + (n == 53 ? 1 : -1))) {
-                bag.capture();
-                bag.showPage(bag.page + (n == 53 ? 1 : -1));
+            if(!inventoryClickEvent.getCursor().isEmpty())return;
+            var session=gate.live.get(viewer.getUniqueId());
+            var data=session.data();
+            String id=bag.pack.id.toString();
+            boolean was=id.equals(data.getString("favorite-pack"));
+            data.set("favorite-pack",was?null:id);gate.persist(session);
+            viewer.sendMessage(was?"기본 배낭 해제":"B 기본 배낭 지정 · 소지 중에 적용");
+            return;
+        }
+        if(n==bottom+7||n==bottom+8){
+            inventoryClickEvent.setCancelled(true);
+            int next=bag.page+(n==bottom+8?1:-1);
+            if(bag.hasPage(next)&&inventoryClickEvent.getCursor().isEmpty()){
+                Inventory previous=bag.inventory;
+                Bukkit.getScheduler().runTask(gate,()->{
+                    if(viewer.getOpenInventory().getTopInventory()!=previous||bag.editing>=0||!viewer.getItemOnCursor().isEmpty())return;
+                    bag.capture();bag.showPage(next);
+                    if(previous!=bag.inventory){
+                        viewer.openInventory(bag.inventory);
+                        if(viewer.getOpenInventory().getTopInventory()!=bag.inventory)persistClosed(bag,viewer);
+                    }
+                });
             }
             return;
         }
-        if (n >= 45 && n < 45 + bag.modules.length) {
+        if(n>=bottom&&n<bottom+bag.modules.length){
             if (inventoryClickEvent.getClick() == ClickType.RIGHT && inventoryClickEvent.getCursor().isEmpty() && module(inventoryClickEvent.getCurrentItem()) != null) {
                 inventoryClickEvent.setCancelled(true);
                 bag.capture();
-                bag.editing = n - 45;
+                bag.editing = n - bottom;bag.offset=0;
                 bag.settings();
                 return;
+            }
+            if(inventoryClickEvent.getClick()==ClickType.LEFT||inventoryClickEvent.getClick()==ClickType.RIGHT){
+                var incoming=inventoryClickEvent.getCursor();
+                if(!incoming.isEmpty()&&(module(incoming)==null||incoming.getAmount()!=1)){inventoryClickEvent.setCancelled(true);return;}
+                bag.capture();
+                if(module(incoming)==Module.BULK){
+                    for(int i=0;i<bag.modules.length;i++)if(i!=n-bottom&&module(bag.modules[i])==Module.BULK){
+                        inventoryClickEvent.setCancelled(true);viewer.sendMessage("대용량 모듈은 한 개만 장착할 수 있어요.");return;
+                    }
+                }
+                if(module(bag.modules[n-bottom])==Module.BULK){
+                    inventoryClickEvent.setCancelled(true);
+                    if(!bag.unpack(viewer))return;
+                    var old=bag.modules[n-bottom];
+                    bag.modules[n-bottom]=incoming.isEmpty()?null:incoming.clone();
+                    viewer.setItemOnCursor(old);bag.showPage(bag.page);return;
+                }
             }
             if (inventoryClickEvent.getClick() != ClickType.LEFT && inventoryClickEvent.getClick() != ClickType.RIGHT || !inventoryClickEvent.getCursor().isEmpty() && this.module(inventoryClickEvent.getCursor()) == null) {
                 inventoryClickEvent.setCancelled(true);
             }
             return;
+        }
+        if(n>=0&&n<bottom){
+            int index=bag.page*45+n;
+            var cursor=inventoryClickEvent.getCursor();
+            bag.capture();
+            ItemStack old=bag.storage[index];
+            if(large(old)||old!=null&&old.isSimilar(cursor)&&bag.capacity(old)>old.getMaxStackSize()){
+                inventoryClickEvent.setCancelled(true);
+                if(inventoryClickEvent.isShiftClick()){
+                    organize(viewer,new String[]{"ui","move",""+(-n-1)});return;
+                }
+                if(inventoryClickEvent.getClick()!=ClickType.LEFT&&inventoryClickEvent.getClick()!=ClickType.RIGHT)return;
+                if(cursor.isEmpty()){
+                    int take=Math.min(old.getMaxStackSize(),inventoryClickEvent.isRightClick()?(old.getAmount()+1)/2:old.getAmount());
+                    viewer.setItemOnCursor(old.asQuantity(take));consume(bag.storage,index,take);
+                }else if(old.isSimilar(cursor)){
+                    int add=Math.min(bag.capacity(old)-old.getAmount(),inventoryClickEvent.isRightClick()?1:cursor.getAmount());
+                    if(add<=0)return;
+                    old.setAmount(old.getAmount()+add);
+                    viewer.setItemOnCursor(add==cursor.getAmount()?null:cursor.asQuantity(cursor.getAmount()-add));
+                }
+                bag.showPage(bag.page);return;
+            }
         }
         if (n >= bag.pageSlots() || this.blocked(inventoryClickEvent.getCursor()) || inventoryClickEvent.getHotbarButton() >= 0 && this.blocked(inventoryHolder.getInventory().getItem(inventoryClickEvent.getHotbarButton())) || inventoryClickEvent.getClick() == ClickType.SWAP_OFFHAND && this.blocked(((Player)inventoryHolder).getInventory().getItemInOffHand())) {
             inventoryClickEvent.setCancelled(true);
@@ -1079,7 +1214,7 @@ implements Listener {
         InventoryHolder inventoryHolder = inventoryDragEvent.getView().getTopInventory().getHolder();
         if (inventoryHolder instanceof Bag) {
             Bag bag = (Bag)inventoryHolder;
-            if (bag.editing >= 0 || !this.loggedIn((Player)inventoryDragEvent.getWhoClicked()) || inventoryDragEvent.getRawSlots().stream().anyMatch(n -> n < bag.inventory.getSize() && (n >= bag.pageSlots() || this.blocked(inventoryDragEvent.getOldCursor())))) {
+            if (bag.editing >= 0 || !this.loggedIn((Player)inventoryDragEvent.getWhoClicked()) || inventoryDragEvent.getRawSlots().stream().anyMatch(n -> n < bag.inventory.getSize() && (n >= bag.pageSlots() || large(bag.storage[bag.page*45+n]) || this.blocked(inventoryDragEvent.getOldCursor())))) {
                 inventoryDragEvent.setCancelled(true);
             }
         }
@@ -1093,62 +1228,75 @@ implements Listener {
         if (!this.loggedIn(player) || !player.getCanPickupItems() || uUID != null && !uUID.equals(player.getUniqueId()) || this.blocked(item.getItemStack())) {
             return;
         }
-        ItemStack itemStack = player.getInventory().getItemInOffHand();
-        Pack pack = this.pack(itemStack);
-        if (pack == null || pack.id == null || this.open.contains(pack.id)) {
-            return;
-        }
-        try {
-            int n;
-            Bag bag = this.load(pack);
-            if (!bag.accepts(Module.PICKUP, item.getItemStack().getType()) && !(pack.legacyPickup && !pack.pickupPaused && Arrays.stream(bag.modules).noneMatch(m -> module(m) == Module.PICKUP))) {
-                return;
-            }
-            ItemStack itemStack2 = item.getItemStack().clone();
-            ItemStack itemStack3 = bag.insert(itemStack2);
-            int n2 = n = itemStack3 == null ? 0 : itemStack3.getAmount();
-            if (n == itemStack2.getAmount()) {
-                return;
-            }
-            if (!(new PlayerPickupItemEvent(player, item, n).callEvent() && new EntityPickupItemEvent((LivingEntity)player, item, n).callEvent() && item.isValid() && itemStack2.equals(item.getItemStack()) && itemStack.equals(player.getInventory().getItemInOffHand()))) {
+        if(player.getGameMode()!=GameMode.SURVIVAL)return;
+        for(var pack:carried(player)){
+            try{
+                Bag bag=automatic(pack);
+                var original=item.getItemStack().clone();
+                if(!bag.accepts(Module.PICKUP,original.getType())&&!(pack.legacyPickup&&!pack.pickupPaused&&Arrays.stream(bag.modules).noneMatch(m->module(m)==Module.PICKUP)))continue;
+                var rest=bag.insert(original);
+                int left=rest==null?0:rest.getAmount();
+                if(left==original.getAmount())continue;
                 playerAttemptPickupItemEvent.setCancelled(true);
                 playerAttemptPickupItemEvent.setFlyAtPlayer(false);
-                return;
-            }
-            this.save(bag);
-            playerAttemptPickupItemEvent.setCancelled(true);
-            playerAttemptPickupItemEvent.setFlyAtPlayer(false);
-            if (itemStack3 == null) {
-                item.remove();
-            } else {
-                item.setItemStack(itemStack3);
-            }
-        }
-        catch (Exception exception) {
-            this.fail(player, exception);
+                long rev=revision;
+                if(!new PlayerPickupItemEvent(player,item,left).callEvent()||!new EntityPickupItemEvent(player,item,left).callEvent()
+                    ||!item.isValid()||!original.equals(item.getItemStack())||revision!=rev||!carried(player).contains(pack))return;
+                save(bag);
+                if(rest==null){item.remove();return;}
+                item.setItemStack(rest);
+            }catch(Exception e){fail(player,e);return;}
         }
     }
 
+    // Only automatic reads share snapshots. A click or a disk read gets its own stacks.
+    private final java.util.Map<UUID,Bag> snapshots=new java.util.LinkedHashMap<>(64,.75f,true){
+        protected boolean removeEldestEntry(java.util.Map.Entry<UUID,Bag> e){return size()>128;}
+    };
+    private Bag automatic(Pack pack)throws Exception{
+        var source=snapshots.get(pack.id);
+        if(source==null||!source.pack.equals(pack)){
+            source=load(pack);
+            snapshots.put(pack.id,source);
+        }
+        var work=new Bag(pack);
+        for(int i=0;i<work.modules.length;i++)if(source.modules[i]!=null)work.modules[i]=source.modules[i].clone();
+        for(int i=0;i<work.storage.length;i++)if(source.storage[i]!=null)work.storage[i]=source.storage[i].clone();
+        return work;
+    }
+    private List<Pack> carried(Player player){
+        var result=new java.util.ArrayList<Pack>();
+        var seen=new HashSet<UUID>();
+        for(int i:ORDER){
+            var b=pack(player.getInventory().getItem(i));
+            if(b!=null&&b.id!=null&&!open.contains(b.id)&&seen.add(b.id))result.add(b);
+        }
+        return result;
+    }
+    @EventHandler
+    public void leave(org.bukkit.event.player.PlayerQuitEvent e){
+        UUID id=e.getPlayer().getUniqueId();states.remove(id);
+        clipboard.keySet().removeIf(k->k.startsWith(id+"/"));
+    }
     private void tickModules() {
-        for (Player player : Bukkit.getOnlinePlayers()) {
+        for(Player player:Bukkit.getOnlinePlayers()){
             try{sync(player);}catch(RuntimeException e){fail(player,e);}
-            Pack pack;
-            if (!this.loggedIn(player) || player.getGameMode() != GameMode.SURVIVAL || (pack = this.pack(player.getInventory().getItemInOffHand())) == null || pack.id == null || this.open.contains(pack.id)) continue;
-            try {
-                Bag bag = this.load(pack);
-                processModules(player, bag);
-                if (bag.installed(Module.MAGNET)) {
-                    this.magnet(player, bag);
-                }
+            if(!loggedIn(player)||player.getGameMode()!=GameMode.SURVIVAL)continue;
+            if(player.getOpenInventory().getTopInventory().getType()==org.bukkit.event.inventory.InventoryType.CRAFTING)migrate(player);
+            var magnets=new java.util.ArrayList<Bag>();
+            boolean fed=false;
+            for(Pack pack:carried(player))try{
+                Bag bag=automatic(pack);
+                processModules(player,bag);
+                if(bag.installed(Module.MAGNET))magnets.add(bag);
                 bag.apply(player,Module.NIGHT,org.bukkit.potion.PotionEffectType.NIGHT_VISION);
                 bag.apply(player,Module.WATER,org.bukkit.potion.PotionEffectType.WATER_BREATHING);
                 bag.apply(player,Module.SPEED,org.bukkit.potion.PotionEffectType.SPEED);
-                if (player.getFoodLevel() > 14 + bag.level(Module.FEED) || !bag.installed(Module.FEED)) continue;
-                this.feed(player, bag);
-            }
-            catch (Exception exception) {
-                this.gate.getLogger().log(Level.WARNING, "\ubc30\ub0ad \ubaa8\ub4c8 \ucc98\ub9ac \uc2e4\ud328: " + String.valueOf(pack.id), exception);
-            }
+                if(!fed&&bag.installed(Module.FEED)&&player.getFoodLevel()<=14+bag.level(Module.FEED)){
+                    int before=player.getFoodLevel();feed(player,bag);fed=player.getFoodLevel()>before;
+                }
+            }catch(Exception e){fail(player,e);}
+            if(!magnets.isEmpty())magnet(player,magnets);
         }
     }
 
@@ -1206,13 +1354,14 @@ implements Listener {
         if(moved>0) player.getInventory().setItemInMainHand(hand.asQuantity(hand.getAmount()+moved));
     }
 
-    private void magnet(Player player, Bag bag) {
+    private void magnet(Player player, List<Bag> bags) {
         double radius = Math.clamp(gate.getConfig().getInt("backpack.magnet-radius", 4), 1, 32);
         for (Entity entity : player.getNearbyEntities(radius, radius, radius)) {
             Vector vector;
             Item item;
             if (!(entity instanceof Item) || (item = (Item)entity).getPickupDelay() > 0 || item.getOwner() != null && !item.getOwner().equals(player.getUniqueId()) || !((vector = player.getLocation().add(0.0, 0.6, 0.0).toVector().subtract(item.getLocation().toVector())).lengthSquared() > 0.1) || !(vector.lengthSquared() <= radius * radius)) continue;
-            if (!bag.accepts(Module.MAGNET,item.getItemStack().getType())) continue;
+            Material kind=item.getItemStack().getType();
+            if(bags.stream().noneMatch(b->b.accepts(Module.MAGNET,kind)))continue;
             item.setVelocity(vector.normalize().multiply(0.4));
         }
     }
@@ -1291,7 +1440,7 @@ implements Listener {
         WATER("수중 호흡", Material.NAUTILUS_SHELL),
         SPEED("신속", Material.SUGAR),
         RECOVERY("사망 회수", Material.RECOVERY_COMPASS),
-        COMPRESS("자동 압축",Material.PISTON), REFILL("아이템 보충",Material.DROPPER), SMELT("자동 제련",Material.FURNACE);
+        COMPRESS("자동 압축",Material.PISTON), REFILL("아이템 보충",Material.DROPPER), SMELT("자동 제련",Material.FURNACE), BULK("대용량",Material.CHEST);
 
         final String label;
         final Material material;
@@ -1329,44 +1478,95 @@ implements Listener {
             return n >= 0 && n * 45 < this.storage.length;
         }
 
-        private void showPage(int n) {
-            int n2;
-            if (this.inventory == null) {
-                this.inventory = Bukkit.createInventory((InventoryHolder)this, (int)54, (Component)Component.text((String)(this.pack.tier.label + " \ubc30\ub0ad \u00b7 \ud558\ub2e8 \ubaa8\ub4c8")));
-            }
-            editing = -1;
-            this.page = n;
-            this.inventory.clear();
-            for (n2 = 0; n2 < 45; ++n2) {
-                this.inventory.setItem(n2, n2 < this.pageSlots() ? this.storage[n * 45 + n2] : Backpacks.button(Material.GRAY_STAINED_GLASS_PANE, "\uc7a0\uae34 \ubcf4\uad00 \uce78"));
-            }
-            for (n2 = 45; n2 < 54; ++n2) {
-                this.inventory.setItem(n2, n2 < 45 + this.modules.length ? this.modules[n2 - 45] : Backpacks.button(Material.BLACK_STAINED_GLASS_PANE, "\uc7a0\uae34 \ubaa8\ub4c8 \uce78"));
-            }
-            this.inventory.setItem(51, Backpacks.button(Material.BOOK, "\ud558\ub2e8 \uc67c\ucabd: \ubaa8\ub4c8 \uc7a5\ucc29 \uce78"));
-            ItemStack status=Backpacks.button(Material.WRITABLE_BOOK,"보관 "+(n+1)+"/"+((storage.length+44)/45)+" · 모듈 설정");
-            var lines=new java.util.ArrayList<Component>();
-            for(ItemStack mod:modules) if(module(mod)!=null) lines.add(Component.text(module(mod).label+(flag(mod,key("disabled"))?" · 꺼짐":" · 켜짐")));
-            lines.add(Component.text("장착 모듈을 빈 커서로 우클릭"));
-            status.editMeta(meta->meta.lore(lines));
-            inventory.setItem(51,status);
-            if (this.hasPage(n - 1)) {
-                this.inventory.setItem(52, Backpacks.button(Material.ARROW, "\uc774\uc804 \ubcf4\uad00 \ud398\uc774\uc9c0"));
-            }
-            if (this.hasPage(n + 1)) {
-                this.inventory.setItem(53, Backpacks.button(Material.ARROW, "\ub2e4\uc74c \ubcf4\uad00 \ud398\uc774\uc9c0"));
-            }
+        private int offset;
+        private int capacity(ItemStack x){
+            int normal=x.getMaxStackSize();
+            return normal<=1?normal:normal*MULT[Math.max(0,level(Module.BULK))];
         }
-
-        private void capture() {
-            if (editing >= 0) return;
-            int n;
-            for (n = 0; n < this.pageSlots(); ++n) {
-                this.storage[this.page * 45 + n] = this.inventory.getItem(n);
+        // Plan every split first. If any stack cannot fit, leave the entire bag untouched.
+        private boolean unpack(Player player){
+            ItemStack[] work=Arrays.stream(storage).map(x->x==null?null:x.clone()).toArray(ItemStack[]::new);
+            for(int i=0;i<work.length;i++){
+                var x=work[i];if(!large(x))continue;
+                int max=x.getMaxStackSize(),left=x.getAmount()-max;
+                x.setAmount(max);
+                for(int pass=0;pass<2;pass++)for(int j=0;j<work.length&&left>0;j++){
+                    var y=work[j];
+                    if(pass==0?(y==null||!y.isSimilar(x)):y!=null)continue;
+                    int have=y==null?0:y.getAmount(),add=Math.min(max-have,left);
+                    if(add<=0)continue;
+                    work[j]=x.asQuantity(have+add);left-=add;
+                }
+                if(left>0){player.sendMessage("분배할 공간이 부족해요. 보관 칸을 비워 주세요.");return false;}
             }
-            for (n = 0; n < this.modules.length; ++n) {
-                this.modules[n] = this.inventory.getItem(45 + n);
+            System.arraycopy(work,0,storage,0,work.length);return true;
+        }
+        private void copySettings(Player player,boolean paste){
+            var target=modules[editing];
+            String owner=player.getUniqueId()+"/"+gate.live.get(player.getUniqueId()).id();
+            if(!paste){clipboard.put(owner,target.clone());player.sendMessage("설정 복사 완료 · 같은 종류 모듈에 붙여넣기");return;}
+            var source=clipboard.get(owner);
+            if(source==null||module(source)!=module(target)){player.sendMessage("같은 종류의 모듈 설정을 먼저 복사하세요.");return;}
+            if(filters(source).size()>FILTER_SLOTS[moduleLevel(target)]){player.sendMessage("필터 칸 부족 · 설정 유지");return;}
+            if(module(target)==Module.BULK&&flag(source,key("disabled"))&&!unpack(player))return;
+            target.editMeta(meta->{
+                var data=meta.getPersistentDataContainer();
+                for(String name:List.of("disabled","allowlist"))data.set(key(name),PersistentDataType.BYTE,(byte)(flag(source,key(name))?1:0));
+                data.set(key("filter"),PersistentDataType.STRING,String.join(",",filters(source)));
+            });
+            player.sendMessage("설정 적용 완료 · 등급과 내용물 유지");
+        }
+        private String reason(ItemStack mod){
+            Module type=module(mod);
+            if(flag(mod,key("disabled")))return "꺼짐";
+            if(filterable(mod)&&flag(mod,key("allowlist"))&&filters(mod).isEmpty())return "허용 목록이 비어 있음";
+            if(type==Module.SMELT&&Arrays.stream(storage).noneMatch(x->x!=null&&!x.hasItemMeta()&&(x.getType()==Material.COAL||x.getType()==Material.CHARCOAL)))return "연료 부족";
+            if(type==Module.FEED&&Arrays.stream(storage).noneMatch(x->x!=null&&SAFE_FOOD.contains(x.getType())))return "음식 부족";
+            if(type==Module.BULK)return "보관량 ×"+MULT[moduleLevel(mod)];
+            if(filterable(mod)&&inventory!=null&&!inventory.getViewers().isEmpty()){
+                var viewer=inventory.getViewers().getFirst();
+                var sample=viewer.getInventory().getItemInMainHand();
+                if(!sample.isEmpty()&&filters(mod).contains(sample.getType().name())!=flag(mod,key("allowlist")))return "주 손 아이템 필터 불일치";
             }
+            if(type==Module.PICKUP&&Arrays.stream(storage).allMatch(x->x!=null&&x.getAmount()>=capacity(x)))return "공간 부족";
+            if(filterable(mod))return (flag(mod,key("allowlist"))?"허용 ":"차단 ")+filters(mod).size()+"종 · 닫으면 작동";
+            return "켜짐 · 닫으면 작동";
+        }
+        private void showPage(int n) {
+            if(!hasPage(n))throw new IllegalArgumentException();
+            editing=-1;page=n;
+            int bottom=pageSlots();
+            if(inventory==null||inventory.getSize()!=bottom+9)
+                inventory=Bukkit.createInventory(this,bottom+9,Component.text(pack.tier.label+" 배낭 · 하단 모듈"));
+            inventory.clear();
+            for(int i=0;i<bottom;i++){
+                ItemStack x=storage[n*45+i];
+                if(large(x)){
+                    var icon=x.asOne();
+                    icon.editMeta(meta->{
+                        meta.getPersistentDataContainer().set(key("bulk_count"),PersistentDataType.INTEGER,x.getAmount());
+                        var lore=meta.hasLore()?new java.util.ArrayList<Component>(meta.lore()):new java.util.ArrayList<Component>();
+                        lore.add(Component.text("보관 "+x.getAmount()+"개 · 클릭 시 최대 "+x.getMaxStackSize()+"개"));meta.lore(lore);
+                    });
+                    inventory.setItem(i,icon);
+                }else inventory.setItem(i,x);
+            }
+            for(int i=0;i<modules.length;i++)inventory.setItem(bottom+i,modules[i]);
+            var status=button(Material.NETHER_STAR,"★ 기본 배낭 지정 / 해제 · "+(n+1)+"/"+((storage.length+44)/45));
+            var lines=new java.util.ArrayList<Component>();
+            for(ItemStack mod:modules)if(module(mod)!=null)lines.add(Component.text(module(mod).label+" · "+reason(mod)));
+            lines.add(Component.text("장착 모듈 우클릭 · 설정 복사와 붙여넣기"));
+            status.editMeta(meta->meta.lore(lines));inventory.setItem(bottom+6,status);
+            if(n>0)inventory.setItem(bottom+7,button(Material.ARROW,"이전 페이지"));
+            if(hasPage(n+1))inventory.setItem(bottom+8,button(Material.ARROW,"다음 페이지"));
+        }
+        private void capture(){
+            if(editing>=0)return;
+            for(int n=0;n<pageSlots();n++){
+                int i=page*45+n;
+                if(!large(storage[i]))storage[i]=inventory.getItem(n);
+            }
+            for(int n=0;n<modules.length;n++)modules[n]=inventory.getItem(pageSlots()+n);
         }
 
         private int level(Module type) {
@@ -1379,16 +1579,21 @@ implements Listener {
         private void settings() {
             ItemStack mod = modules[editing];
             inventory.clear();
-            inventory.setItem(45,button(Material.LEVER,module(mod).label + (flag(mod,key("disabled")) ? " · 꺼짐" : " · 켜짐")));
+            int bottom=pageSlots();
+            inventory.setItem(bottom+2,button(Material.BOOK,"설정 복사"));
+            inventory.setItem(bottom+3,button(Material.WRITABLE_BOOK,"설정 붙여넣기 · 같은 모듈만"));
+            inventory.setItem(bottom+4,button(Material.COMPARATOR,reason(mod)));
+            inventory.setItem(bottom,button(Material.LEVER,module(mod).label + (flag(mod,key("disabled")) ? " · 꺼짐" : " · 켜짐")));
             if (filterable(mod)) {
-                inventory.setItem(46,button(Material.HOPPER,flag(mod,key("allowlist")) ? "목록 허용" : "목록 차단"));
+                inventory.setItem(bottom+1,button(Material.HOPPER,flag(mod,key("allowlist")) ? "목록 허용" : "목록 차단"));
                 var entries = filters(mod);
-                for (int i = 0; i < filterSlots(mod); i++) {
+                if(filterSlots(mod)>bottom)inventory.setItem(bottom+7,button(Material.ARROW,"필터 페이지 전환"));
+                for (int i = offset; i < Math.min(offset+bottom,filterSlots(mod)); i++) {
                     Material type = i < entries.size() ? Material.matchMaterial(entries.get(i)) : null;
-                    inventory.setItem(i,type == null ? button(Material.GRAY_STAINED_GLASS_PANE,"소지품 클릭으로 등록") : button(type,"클릭하여 필터에서 제거"));
+                    inventory.setItem(i-offset,type == null ? button(Material.GRAY_STAINED_GLASS_PANE,"소지품 클릭으로 등록") : button(type,"클릭하여 필터에서 제거"));
                 }
             }
-            inventory.setItem(53,button(Material.ARROW,"배낭으로 돌아가기"));
+            inventory.setItem(bottom+8,button(Material.ARROW,"배낭으로 돌아가기"));
         }
 
         private boolean accepts(Module type, Material material) {
@@ -1403,7 +1608,7 @@ implements Listener {
 
         private ItemStack insert(ItemStack itemStack) {
             int n = itemStack.getAmount();
-            int n2 = itemStack.getMaxStackSize();
+            int n2 = capacity(itemStack);
             for (ItemStack itemStack2 : this.storage) {
                 if (n == 0) break;
                 if (itemStack2 == null || !itemStack2.isSimilar(itemStack)) continue;

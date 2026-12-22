@@ -2,3 +2,5 @@
 *.class
 *.log
 .env
+.deps/
+__pycache__/

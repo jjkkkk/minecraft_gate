@@ -1,22 +1,19 @@
+"""소스에서 컴파일한 클래스와 리소스만 패키징한다."""
 from pathlib import Path
-import zipfile as z,json,sys
-base=Path(sys.argv[1]);build=Path('.build')
-for file in base.rglob('*.jar'):
- c='CharacterMap' in file.name;g='CharacterGate' in file.name
- if not(c or g or 'CustomEnchants' in file.name):continue
- old,new=('1.6.5','1.7.0') if c else ('2.7.8','2.8.0') if g else ('ko.9','ko.10')
- dest=build/'dist'/('client/mods' if c else 'server/plugins')/file.name.replace(old,new)
- dest.parent.mkdir(parents=True,exist_ok=True)
- with z.ZipFile(file) as jar:d={k:jar.read(k) for k in jar.namelist()}
- folder=build/('client' if c else 'server')
- for f in folder.rglob('*.class'):
-  k=f.relative_to(folder).as_posix()
-  if c or k.startswith('gate/')==g:d[k]=f.read_bytes()
- for k in ['plugin.yml','paper-plugin.yml','fabric.mod.json']:
-  if k in d:d[k]=d[k].replace(old.encode(),new.encode())
- if g:d['plugin.yml']=d['plugin.yml'].replace(b'commands:\n','commands:\n  게이트진단:\n    description: 관리자 진단 내보내기\n'.encode())
- if c:
-  d.pop("cgmap/InputSupport$Imm.class",None)
-  for p in Path('assets').rglob('*.png'):d[p.as_posix()]=p.read_bytes()
- with z.ZipFile(dest,'w',z.ZIP_DEFLATED) as jar:
-  for k,v in d.items():jar.writestr(k,v)
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+build = Path('.build')
+for module, packages, path in [
+    ('gate', ['gate'], 'server/plugins/CharacterGate-2.9.0.jar'),
+    ('enchants', ['dev','addon'], 'server/plugins/CustomEnchants-2.1.2-ko.11.jar'),
+    ('client', ['cgmap','cafe'], 'client/mods/CharacterMap-Fabric-26.2-1.8.0.jar')
+]:
+    target = build / 'dist' / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    classes = build / path.split('/')[0]
+    resources = Path('resources') / module
+    with ZipFile(target, 'w') as jar:
+        for base, folder, pattern in [(resources, resources, '*')] + [(classes, classes/p, '*.class') for p in packages]:
+            for f in sorted(folder.rglob(pattern)):
+                if f.is_file():
+                    jar.writestr(ZipInfo(f.relative_to(base).as_posix()), f.read_bytes(), ZIP_DEFLATED)
