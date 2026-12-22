@@ -1,0 +1,28 @@
+package cgmap;
+import java.util.*;
+import com.google.gson.JsonArray;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
+public final class PackState{
+ public static boolean active;
+ public static long locks;
+ public static int mining;
+ public static Map<String,String> previews=new HashMap<>(), recipes=new HashMap<>();
+ public static void clear(){active=false;locks=mining=0;previews.clear();recipes.clear();}
+ static void receive(JsonArray a){
+  switch(a.get(0).getAsString()){
+   case "recipes278"->{recipes.clear();a.get(1).getAsJsonObject().entrySet().forEach(e->recipes.put(e.getKey(),e.getValue().getAsString()));}
+   case "state278"->{active=true;locks=a.get(1).getAsLong();mining=a.get(2).getAsInt();previews.clear();}
+   case "preview278"->previews.put(a.get(1).getAsString(),a.get(2).getAsString());
+   default->clear();
+  }
+ }
+ public static String model(ItemStack x){
+  var key=x.get(DataComponents.ITEM_MODEL);return key!=null&&key.getNamespace().equals("charactergate")?key.getPath():"";
+ }
+ public static void icon(GuiGraphicsExtractor g,String name,int x,int y,int size){
+  g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,Identifier.fromNamespaceAndPath("charactergate","textures/item/ui_"+name+".png"),x,y,0f,0f,size,size,size,size);
+ }
+}

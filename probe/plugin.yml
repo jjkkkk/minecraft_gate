@@ -1,0 +1,5 @@
+name: RecoveryProbe
+version: 1.0.0
+main: Verify
+api-version: '26.2'
+depend: [CharacterGate]
