@@ -1,8 +1,8 @@
 name: CharacterGate
-version: 2.10.0
+version: 2.11.0
 main: gate.Gate
 api-version: '26.2'
-softdepend: [CustomEnchants]
+softdepend: [CustomEnchants, AxShulkers]
 commands:
   게이트진단:
     description: 관리자 진단 내보내기

@@ -68,6 +68,8 @@ public final class TravelView {
     static void receive(String string) {
         JsonArray jsonArray = JsonParser.parseString((String)string).getAsJsonArray();
         switch (jsonArray.get(0).getAsString()) {
+            case "grid211": Grid.receive(jsonArray);return;
+            case "rules211": Settings.receive(jsonArray);return;
             case "catalog210": cgmap.catalog.Synced.receive(jsonArray);return;
             case "lights210": Glow.receive(jsonArray);return;
             case "state278","preview278","recipes278","reset278": PackState.receive(jsonArray);return;
@@ -98,11 +100,10 @@ public final class TravelView {
                     TravelView.select(0);
                     return;
                 }
-                // Fit the eight closest selectable regions around the clicked altar.
-                double reach=points.stream().mapToDouble(p->Math.max(Math.abs(p.x-originX),Math.abs(p.z-originZ)))
-                    .sorted().limit(8).max().orElse(512);
+                // Frontier.naturalRegion uses a 2000-block grid. Sparse unlocked points must not zoom out the map.
                 Window w=Minecraft.getInstance().getWindow();
-                double desired=Math.min(w.getHeight(),w.getWidth())*512.0/(3*Math.max(33,reach));
+                int span=(Settings.get("area")==0?3:5)*2000;
+                double desired=Math.min(w.getHeight(),w.getWidth())*512.0/span;
                 double zoom=Math.max(1,Fullscreen.uiState().zoom);
                 for(int i=0;i<14&&zoom>desired&&zoom>1;i++){screen.zoomOut();zoom/=2;}
                 for(int i=0;i<14&&zoom*2<=desired&&zoom<16384;i++){screen.zoomIn();zoom*=2;}
@@ -129,6 +130,10 @@ public final class TravelView {
         }
         double d = JmUI.calculateScaleFactor();
         Minecraft minecraft = Minecraft.getInstance();
+        var center=mapRenderer.getBlockPixelInGridExact(originX+0.5,originZ+0.5);
+        int cx=(int)(center.x/d),cy=(int)(center.y/d);
+        guiGraphicsExtractor.fill(cx-5,cy-1,cx+6,cy+2,0xffffcf72);
+        guiGraphicsExtractor.fill(cx-1,cy-5,cx+2,cy+6,0xffffcf72);
         for (Point point : points) {
             Point2D.Double double_ = mapRenderer.getBlockPixelInGridExact((double)point.x + 0.5, (double)point.z + 0.5);
             int n3 = (int)(double_.x / d);
@@ -137,7 +142,7 @@ public final class TravelView {
             boolean hover=Math.hypot(n-n3,n2-n4)<=9;int r=hover?5:3;
             guiGraphicsExtractor.fill(n3-r,n4-r,n3+r+1,n4+r+1, -15132391);
             guiGraphicsExtractor.fill(n3-r+1,n4-r+1,n3+r,n4+r, point.access.equals("\uac1c\uc778") ? -12447 : -10098982);
-            if(hover) guiGraphicsExtractor.text(minecraft.font, point.name, Math.max(2,Math.min(fullscreen.width-minecraft.font.width(point.name)-2,n3+7)), Math.max(2,n4-4), -1, true);
+            if(Settings.get("labels")==2||hover&&Settings.get("labels")==1) guiGraphicsExtractor.text(minecraft.font, point.name, Math.max(2,Math.min(fullscreen.width-minecraft.font.width(point.name)-2,n3+7)), Math.max(2,n4-4), -1, true);
         }
         guiGraphicsExtractor.fill(5, fullscreen.height - 22, 183, fullscreen.height - 5, -433969621);
         guiGraphicsExtractor.text(minecraft.font, "\ubaa9\ub85d\uc73c\ub85c  |  \ubaa9\uc801\uc9c0 \ud45c\uc2dd\uc744 \ud074\ub9ad\ud558\uc138\uc694", 10, fullscreen.height - 18, -1, true);

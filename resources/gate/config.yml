@@ -103,3 +103,4 @@ backpack:
       refill: DROPPER
       smelt: FURNACE
 starlight-per-chunk: 64
+shulker-deny: []

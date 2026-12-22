@@ -155,6 +155,7 @@ implements Listener {
     public static void install(Gate gate) {
         Backpacks backpacks = new Backpacks(gate);
         Bukkit.getPluginManager().registerEvents((Listener)backpacks, (Plugin)gate);
+        backpacks.portable=new Portable(gate,backpacks);
         backpacks.recipes();
         backpacks.wand=new Starlight(gate);
         Diagnostics.install(gate);
@@ -182,6 +183,18 @@ implements Listener {
         protected boolean removeEldestEntry(java.util.Map.Entry<UUID,String> e){return size()>512;}
     };
     private long revision;
+    private void previewRows(Player p,UUID id,Bag bag){
+        var rows=new java.util.ArrayList<Object>();
+        int total=bag.storage.length;
+        for(int i=0;i<total+bag.modules.length;i++){
+            var x=i<total?bag.storage[i]:bag.modules[i-total];
+            if(x==null||x.isEmpty())continue;
+            var meta=x.getItemMeta();
+            rows.add(new Object[]{i,x.getType().getKey().toString(),x.getAmount(),
+                meta.hasItemModel()?meta.getItemModel().toString():"",x.asOne().hashCode(),x.getEnchantments().isEmpty()?0:1});
+        }
+        send(p,"grid211",id.toString(),total,rows);
+    }
     private String summary(Bag b){
         var sums=new java.util.LinkedHashMap<String,Integer>();
         for(var s:b.storage)if(s!=null&&!s.isEmpty())sums.merge(s.getType().getKey().getKey(),s.getAmount(),Integer::sum);
@@ -248,6 +261,7 @@ implements Listener {
                 }
             });
             send(p,"recipes278",recipes);catalog(p);
+            gate.travelMap.policies.send(p);
         }
         states.put(id,sig);
         send(p,"state278",locks,mining);
@@ -255,6 +269,7 @@ implements Listener {
             String text=previews.get(b.id);
             if(text==null){text=summary(load(b));previews.put(b.id,text);}
             send(p,"preview278",b.id.toString(),text);
+            previewRows(p,b.id,load(b));
         }catch(Exception ex){fail(p,ex);}
     }
     // Native carrier and logical item identity stay separate on Paper.
@@ -317,6 +332,11 @@ implements Listener {
             data.set("inventory-locks",locks^(1L<<slot));gate.persist(gate.live.get(p.getUniqueId()));sync(p);return;
         }
         var inv=p.getInventory();var a=inv.getStorageContents();
+        var held=p.getOpenInventory().getTopInventory().getHolder() instanceof Portable.View v?v:null;
+        if(held!=null){
+            if(held.preview||!held.valid(p)||p.getGameMode()!=GameMode.SURVIVAL)return;
+            if(held.slot<36)locks|=1L<<held.slot;
+        }
         if(args[1].equals("sort")){
             var items=new java.util.ArrayList<ItemStack>();
             for(int i=9;i<36;i++)if((locks>>i&1)==0&&a[i]!=null)items.add(a[i]);
@@ -340,7 +360,7 @@ implements Listener {
                 return;
             }
         }
-        if(bag==null&&!(box.getHolder() instanceof org.bukkit.block.Chest||box.getHolder() instanceof org.bukkit.block.DoubleChest||
+        if(held==null&&bag==null&&!(box.getHolder() instanceof org.bukkit.block.Chest||box.getHolder() instanceof org.bukkit.block.DoubleChest||
              box.getHolder() instanceof org.bukkit.block.Barrel||box.getHolder() instanceof org.bukkit.block.ShulkerBox||box.getType()==org.bukkit.event.inventory.InventoryType.ENDER_CHEST))return;
         if(bag==null&&box.getLocation()!=null&&placed(box.getLocation().getBlock())!=null)return;
         var b=bag==null?box.getStorageContents():bag.storage.clone();
@@ -348,6 +368,7 @@ implements Listener {
             Arrays.sort(b,java.util.Comparator.nullsLast(java.util.Comparator.comparing(this::sortKey)));
             if(bag==null)box.setStorageContents(b);
             else{System.arraycopy(b,0,bag.storage,0,b.length);bag.showPage(bag.page);}
+            if(held!=null)held.commit(p);
             return;
         }
         if(!List.of("in","out","matchin","matchout","move","sweep").contains(args[1]))return;
@@ -362,6 +383,7 @@ implements Listener {
                 if(!selected.contains(put?i:-visible-1))continue;
             }
             if(put&&bag!=null&&blocked(src[i]))continue;
+            if(put&&(held!=null||box.getHolder() instanceof org.bukkit.block.ShulkerBox)&&portable.banned(src[i]))continue;
             var x=src[i];if(x==null||x.isEmpty()||put&&box.getHolder() instanceof org.bukkit.block.ShulkerBox&&x.getType().name().endsWith("SHULKER_BOX"))continue;
             if(args[1].startsWith("match")&&Arrays.stream(dst).noneMatch(x::isSimilar))continue;
             int left=x.getAmount();
@@ -377,6 +399,7 @@ implements Listener {
         if(bag==null)box.setStorageContents(b);
         else{System.arraycopy(b,0,bag.storage,0,b.length);bag.showPage(bag.page);}
         inv.setStorageContents(a);
+        if(held!=null)held.commit(p);
     }
     private Starlight wand;
     private void recipes() {
@@ -833,6 +856,15 @@ implements Listener {
     @EventHandler(priority=EventPriority.HIGH)
     public void interact(PlayerInteractEvent playerInteractEvent) {
         ItemStack held=playerInteractEvent.getItem();
+        if(Portable.box(held))return;
+        if(pack(held)!=null&&playerInteractEvent.getHand()==EquipmentSlot.HAND&&playerInteractEvent.getAction().isRightClick()
+             &&loggedIn(playerInteractEvent.getPlayer())&&playerInteractEvent.useItemInHand()!=Event.Result.DENY){
+            var p=playerInteractEvent.getPlayer();
+            if(!p.isSneaking()||playerInteractEvent.getClickedBlock()==null){
+                playerInteractEvent.setCancelled(true);openItem(p,p.getInventory().getHeldItemSlot());
+            }
+            return;
+        }
         if(module(held)!=null||held!=null&&held.getPersistentDataContainer().has(key("kit"))){
             playerInteractEvent.setUseItemInHand(Event.Result.DENY);return;
         }
@@ -995,7 +1027,8 @@ implements Listener {
         }
     }
 
-    private void openItem(Player player, int n) {
+    void openItem(Player player, int n) {
+        if(Portable.box(player.getInventory().getItem(n))){portable.open(player,n,false);return;}
         PlayerInventory playerInventory = player.getInventory();
         Pack pack = this.pack(playerInventory.getItem(n));
         if (pack == null) {
@@ -1110,7 +1143,9 @@ implements Listener {
         }
     }
 
-    private boolean blocked(ItemStack itemStack) {
+    private Portable portable;
+    boolean isPack(ItemStack x){return pack(x)!=null;}
+    boolean blocked(ItemStack itemStack) {
         return itemStack != null && !itemStack.isEmpty() && (this.pack(itemStack) != null || itemStack.getType().name().endsWith("SHULKER_BOX") || itemStack.getType().name().endsWith("BUNDLE"));
     }
 

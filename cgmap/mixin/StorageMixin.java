@@ -57,7 +57,7 @@ abstract class StorageMixin {
   }
  }
  @Unique private int cgCount(){
-  if(!PackState.active)return 0;
+  if(!PackState.active||cgmap.Settings.get("tools")==0)return 0;
   Object self=this;
   if(self instanceof InventoryScreen)return 1;
   return self instanceof ContainerScreen||self instanceof ShulkerBoxScreen?4:0;

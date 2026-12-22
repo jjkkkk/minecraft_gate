@@ -10,11 +10,11 @@ public final class PackState{
  public static long locks;
  public static int mining;
  public static Map<String,String> previews=new HashMap<>(), recipes=new HashMap<>();
- public static void clear(){cgmap.catalog.Synced.clear();Glow.clear();active=false;locks=mining=0;previews.clear();recipes.clear();}
+ public static void clear(){Settings.clear();cgmap.catalog.Synced.clear();Glow.clear();active=false;locks=mining=0;previews.clear();recipes.clear();}
  static void receive(JsonArray a){
   switch(a.get(0).getAsString()){
    case "recipes278"->{recipes.clear();a.get(1).getAsJsonObject().entrySet().forEach(e->recipes.put(e.getKey(),e.getValue().getAsString()));}
-   case "state278"->{active=true;locks=a.get(1).getAsLong();mining=a.get(2).getAsInt();previews.clear();}
+   case "state278"->{Grid.clear();active=true;locks=a.get(1).getAsLong();mining=a.get(2).getAsInt();previews.clear();}
    case "preview278"->previews.put(a.get(1).getAsString(),a.get(2).getAsString());
    default->clear();
   }

@@ -151,6 +151,76 @@ public final class Verify extends JavaPlugin {
             require(((Map)field(packs,"states")).containsKey(player.getUniqueId()),"recipe sync");
             require(((Map)field(packs,"previews")).get(id).toString().contains("diamond=17"),"preview sync");
             getLogger().info("PASS recipe and preview sync server path");
+            var portable=field(packs,"portable");
+            var orange=new ItemStack(Material.ORANGE_SHULKER_BOX);
+            orange.editMeta(m->m.customName(net.kyori.adventure.text.Component.text("원본")));
+            var cells211=new ItemStack[27];cells211[0]=sample.clone();cells211[26]=star.clone();
+            var stored=(ItemStack)call(portable,"write",orange,(Object)cells211);
+            require(Arrays.equals(cells211,(ItemStack[])call(portable,"read",ItemStack.deserializeBytes(stored.serializeAsBytes()))),"shulker slots");
+            require(stored.getType()==Material.ORANGE_SHULKER_BOX&&stored.getItemMeta().customName().equals(orange.getItemMeta().customName()),"shulker name");
+            require((boolean)call(portable,"banned",bag)&&(boolean)call(portable,"banned",stored),"nested storage");
+            var backup211=gate.getDataFolder().toPath().resolve("shulker-backup/test.before");
+            call(portable,"backup",backup211,stored);
+            require(ItemStack.deserializeBytes(java.nio.file.Files.readAllBytes(backup211)).equals(stored),"backup");
+            getLogger().info("PASS shulker metadata, slots 1 and 27, nesting, backup");
+            var ax=Bukkit.getPluginManager().getPlugin("AxShulkers");
+            if(ax!=null){
+                require(ax.isEnabled()&&(boolean)field(portable,"compatible"),"Ax boot");
+                var axUtil=ax.getClass().getClassLoader().loadClass("com.artillexstudios.axshulkers.utils.ShulkerUtils");
+                var legacy211=orange.clone();
+                var axId=(UUID)axUtil.getMethod("addShulkerUUID",ItemStack.class).invoke(null,legacy211);
+                var db211=ax.getClass().getMethod("getDB").invoke(null);
+                call(db211,"saveShulker",cells211,axId);
+                require(axId.equals(call(portable,"legacy",legacy211)),"Ax UUID");
+                var migrated=(ItemStack)call(portable,"migrate",legacy211,axId);
+                require(call(portable,"legacy",migrated)==null&&Arrays.equals(cells211,(ItemStack[])call(portable,"read",migrated)),"Ax migration");
+                require(Arrays.equals(cells211,(ItemStack[])call(db211,"getShulker",axId)),"Ax original");
+                try{call(portable,"migrate",legacy211,axId);throw new AssertionError("duplicate migration");}
+                catch(InvocationTargetException expected211){require(expected211.getCause() instanceof java.io.IOException,"duplicate guard");}
+                var mismatch=stored.clone();
+                var mismatchId=(UUID)axUtil.getMethod("addShulkerUUID",ItemStack.class).invoke(null,mismatch);
+                call(db211,"saveShulker",new ItemStack[27],mismatchId);
+                try{call(portable,"migrate",mismatch,mismatchId);throw new AssertionError("conflict");}
+                catch(InvocationTargetException expected211){require(expected211.getCause() instanceof java.io.IOException,"conflict guard");}
+                getLogger().info("PASS Ax "+call(db211,"getType")+" migration, original, duplicate, conflict");
+            }
+            var shield211=(ItemStack)call(field(gate,"reward"),"book","ember_shield");
+            var ember211=Registry.ENCHANTMENT.get(new NamespacedKey("customenchants","ember"));
+            require(shield211!=null&&shield211.containsEnchantment(ember211)&&ember211.canEnchantItem(shield211)&&!ember211.canEnchantItem(new ItemStack(Material.DIAMOND_CHESTPLATE)),"ember shield only");
+            var ce211=Bukkit.getPluginManager().getPlugin("CustomEnchants");
+            var listener211=org.bukkit.event.HandlerList.getRegisteredListeners(ce211).stream().map(l->l.getListener()).filter(l->l.getClass().getName().equals("addon.Enchant")).findFirst().orElseThrow();
+            var book211=new ItemStack(Material.ENCHANTED_BOOK);
+            var meta211=(org.bukkit.inventory.meta.EnchantmentStorageMeta)book211.getItemMeta();
+            meta211.addStoredEnchant(org.bukkit.enchantments.Enchantment.MENDING,1,true);
+            call(listener211,"describeBook",book211,meta211);
+            require(book211.getItemMeta().hasLore()&&book211.getItemMeta().lore().stream().noneMatch(l->l.children().size()>0),"mending single");
+            var meta212=(org.bukkit.inventory.meta.EnchantmentStorageMeta)book211.getItemMeta();
+            meta212.addStoredEnchant(ember211,1,true);call(listener211,"describeBook",book211,meta212);
+            require(book211.getItemMeta().hasItemFlag(ItemFlag.HIDE_STORED_ENCHANTS),"multi book");
+            getLogger().info("PASS shield ember, rest reward, mending and multi book");
+            var inv211=player.getInventory();
+            inv211.setItem(17,orange.clone());inv211.setItem(19,ItemStack.of(Material.REDSTONE,17));
+            call(portable,"open",player,17,false);
+            require(player.getOpenInventory().getTopInventory().getType()==org.bukkit.event.inventory.InventoryType.SHULKER_BOX,"portable view");
+            call(packs,"organize",player,new String[]{"ui","sweep","19"});
+            require(inv211.getItem(19)==null&&((ItemStack[])call(portable,"read",inv211.getItem(17)))[0].getAmount()==17,"portable put");
+            call(packs,"organize",player,new String[]{"ui","boxsort","0"});
+            call(packs,"organize",player,new String[]{"ui","sweep","-1"});
+            player.closeInventory();
+            require(Arrays.stream((ItemStack[])call(portable,"read",inv211.getItem(17))).allMatch(Objects::isNull)&&inv211.contains(Material.REDSTONE,17),"portable out");
+            inv211.remove(Material.REDSTONE);inv211.setItem(17,null);
+            getLogger().info("PASS portable open, shift, sort, live item conservation");
+            var old211=ItemStack.of(Material.DIAMOND_CHESTPLATE);
+            old211.addUnsafeEnchantment(ember211,1);
+            inv211.setChestplate(old211);inv211.setItemInOffHand(shield211);
+            var hit211=new org.bukkit.event.entity.EntityDamageEvent(player,org.bukkit.event.entity.EntityDamageEvent.DamageCause.FALL,org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.FALL).build(),90);
+            call(listener211,"hurt",hit211);
+            require(hit211.isCancelled()&&(long)call(listener211,"due",inv211.getItemInOffHand())>0&&(long)call(listener211,"due",inv211.getChestplate())==0,"shield priority");
+            ((Map)field(listener211,"active")).clear();inv211.setItemInOffHand(null);hit211.setCancelled(false);
+            call(listener211,"hurt",hit211);
+            require(hit211.isCancelled()&&(long)call(listener211,"due",inv211.getChestplate())>0,"legacy chest");
+            ((Map)field(listener211,"active")).clear();inv211.setChestplate(null);player.setHealth(20);
+            getLogger().info("PASS shield priority, legacy chest activation");
             Arrays.setAll(grid,i->ItemStack.of(i<3?Material.COAL_BLOCK:i==4?Material.DIAMOND:Material.OAK_LOG));
             require(star.isSimilar(Bukkit.craftItem(grid,player.getWorld())),"wand shaped");
             var forged=bag.clone();forged.editMeta(m->m.getPersistentDataContainer().set(key("item_id"),PersistentDataType.STRING,"charactergate:bag_0"));

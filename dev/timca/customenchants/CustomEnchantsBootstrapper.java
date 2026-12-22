@@ -141,13 +141,13 @@ public class CustomEnchantsBootstrapper implements PluginBootstrap {
          });
          registry.register(TypedKey.create(RegistryKey.ENCHANTMENT, Key.key("customenchants:ember")), builder -> {
             builder.description(Component.text("잔불"));
-            builder.supportedItems(event.getOrCreateTag(ItemTypeTagKeys.ENCHANTABLE_CHEST_ARMOR));
+            builder.supportedItems(RegistrySet.keySet(RegistryKey.ITEM, TypedKey.create(RegistryKey.ITEM, Key.key("minecraft:shield"))));
             builder.weight(1);
             builder.maxLevel(1);
             builder.minimumCost(EnchantmentCost.of(10, 10));
             builder.maximumCost(EnchantmentCost.of(40, 20));
             builder.anvilCost(1);
-            builder.activeSlots(new EquipmentSlotGroup[]{EquipmentSlotGroup.CHEST});
+            builder.activeSlots(new EquipmentSlotGroup[]{EquipmentSlotGroup.HAND});
          });
       }));
       List<TypedKey<Enchantment>> allEnchants = List.of(
