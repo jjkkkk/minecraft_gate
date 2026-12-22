@@ -5,7 +5,7 @@ from unittest.mock import patch
 from zipfile import BadZipFile
 import manage
 
-package = Path('.build/CharacterGate-2.8.0-Paper26.2.zip')
+package = Path('.build/CharacterGate-2.9.0-Paper26.2.zip')
 old = Path('releases/CharacterGate-2.7.8-Paper26.2.zip')
 
 

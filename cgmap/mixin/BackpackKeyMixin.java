@@ -14,6 +14,7 @@ abstract class BackpackKeyMixin {
    @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
    private void charactermap$openCarriedBackpack(long var1, int var3, KeyEvent var4, CallbackInfo var5) {
       Minecraft var6 = Minecraft.getInstance();
+      cgmap.InputSupport.observed(var3,var4);
       if (var3 == 1 && var6.getWindow().handle() == var1 && BackpackKey.openFromWorld(var6, var4)) {
          var5.cancel();
       }

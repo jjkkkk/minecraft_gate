@@ -16,6 +16,7 @@ abstract class StorageMixin {
  @Unique private final java.util.LinkedHashSet<Integer> cgSweep=new java.util.LinkedHashSet<>();
  @Unique private boolean cgBlocked;
  @Unique private boolean cgBag(){return (Object)this instanceof ContainerScreen s&&s.getTitle().getString().endsWith("하단 모듈");}
+ @Unique private int cgBottom(){return Minecraft.getInstance().player.containerMenu.slots.size()-36-9;}
  @Unique private int cgCount(){
   if(!PackState.active)return 0;
   Object self=this;
@@ -65,7 +66,7 @@ abstract class StorageMixin {
  @Unique private void cgVisit(Slot s){
   if(s==null||!s.hasItem())return;
   int k=s.getContainerSlot();boolean own=s.container==Minecraft.getInstance().player.getInventory();
-  if(k<0||own&&(k>=36||(PackState.locks>>k&1)!=0)||!own&&cgBag()&&k>=45)return;
+  if(k<0||own&&(k>=36||(PackState.locks>>k&1)!=0)||!own&&cgBag()&&k>=cgBottom())return;
   if(!cgSweep.isEmpty()&&own!=(cgSweep.iterator().next()>=0))return;
   cgSweep.add(own?k:-k-1);
  }
@@ -85,11 +86,11 @@ abstract class StorageMixin {
   int k=s.getContainerSlot();
   if((e.modifiers()&4)!=0){
    if(e.button()==0&&own&&k>=0&&k<36)cgSend("lock",""+k);
-   else if(e.button()==1&&!own&&cgBag()&&k>=45&&k<=50)cgSend("toggle",""+(k-45));
+   else if(e.button()==1&&!own&&cgBag()&&k>=cgBottom()&&k<cgBottom()+6)cgSend("toggle",""+(k-cgBottom()));
    else return;
   }else if(e.hasShiftDown()&&e.button()==0&&cgCount()==4){
-   if(cgBag()&&Minecraft.getInstance().player.containerMenu.slots.get(45).getItem().is(net.minecraft.world.item.Items.LEVER))return;
-   if(cgBag()&&!own&&k>=45)return;
+   if(cgBag()&&Minecraft.getInstance().player.containerMenu.slots.get(cgBottom()).getItem().is(net.minecraft.world.item.Items.LEVER))return;
+   if(cgBag()&&!own&&k>=cgBottom())return;
    cgVisit(s);
   }else return;
   cgBlocked=true;ci.setReturnValue(true);

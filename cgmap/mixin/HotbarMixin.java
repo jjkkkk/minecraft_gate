@@ -10,6 +10,19 @@ abstract class HotbarMixin {
  @Inject(method="itemDecorations(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V",at=@At("TAIL"))
  private void cgStatus(Font f,ItemStack stack,int x,int y,String label,CallbackInfo ci){
   if(!PackState.active)return;
+  var extra=stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+  if(extra!=null){
+   int total=extra.copyTag().getCompoundOrEmpty("PublicBukkitValues").getIntOr("charactergate:bulk_count",0);
+   if(total>0){
+    var g=(GuiGraphicsExtractor)(Object)this;
+    String number=Integer.toString(total);
+    float scale=Math.min(1f,15f/f.width(number));
+    g.pose().pushMatrix();
+    g.pose().translate(x+16-f.width(number)*scale,y+16-9*scale).scale(scale);
+    g.text(f,number,0,0,0xffffffff,true);
+    g.pose().popMatrix();
+   }
+  }
   if(PackState.model(stack).startsWith("module_")&&!PackState.model(stack).startsWith("module_kit_")){
    var data=stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
    if(data!=null)cgDot(x,y,data.copyTag().getCompoundOrEmpty("PublicBukkitValues").getByteOr("charactergate:disabled",(byte)0)==0);

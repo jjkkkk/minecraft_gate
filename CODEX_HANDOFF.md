@@ -1,5 +1,12 @@
 # CharacterGate 인수인계
 
+## 2.9.0 · [요청 #4](https://github.com/jjkkkk/minecraft_gate/issues/4)
+기준 8bab33f 및 R01 52999d9, R04 4ddef99 포함. 제작·병합·배포 승인. 운영 서버 제외. 메모장 #1 마지막 확인 댓글 7863517033. 타 프로젝트 변경 없음.
+Backpacks.java에서 item_id, counts, favorite-pack과 다중 수집 처리. InputSupport와 KeyboardAccess에서 물리 키 보완. INSTALL.md에 조작과 복원 방법 기록. 대용량 적용 뒤 이전 JAR만 설치 금지.
+Paper 26.2-135 14묶음, 설치 도구 6건. Fabric API 0.161.2, JourneyMap 6.0.12, REI 26.2.820, JEI 30.48.0.244, Architectury 21.2.14 및 21.2.15 컴파일. 미검증 범위 BUGS.md 참조. 다음은 V01 실기 및 R14 레지스트리 제약 검토. 추가 제작 미승인.
+
+## 과거 기록
+
 ## R01·R04 로컬 작업 · work/r01-r04
 승인 범위는 두 항목 작업과 커밋까지. push, PR, 병합, 배포, 운영 변경 없음. 공개 버전은 2.8.0 유지. 기준 main 8bab33f, 메모장 #1. 타 프로젝트 영향 없음.
 - R01 커밋 52999d9. BUILD.md 및 dependencies.lock 참조. .deps에 외부 라이브러리를 준비한 별도 작업 폴더에서 releases 없이 빌드. Paper 26.2 빌드 135에서 9묶음 통과. 외부 인증 공개키와 버전 조회 실패. 복원본 전체 동작 일치, 실제 로그인, Fabric 화면 및 Windows 실기 미확인.
