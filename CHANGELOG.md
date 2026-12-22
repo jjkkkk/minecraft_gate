@@ -1,6 +1,6 @@
 # 변경 기록
 
-## 2.8.0 1차 후보 · 미배포
+## [2.8.0](https://github.com/jjkkkk/minecraft_gate/releases/tag/charactergate-v2.8.0) · 배포 완료
 - Gate 2.8.0, Enchants 2.1.2-ko.10, Map 1.7.0. 조작은 [설치 안내](INSTALL.md) 참조.
 - 상자·배낭·E 화면 정렬, 잠금, 같은 종류 및 전체 이동과 Shift 드래그. 모듈 이름·설명·상태 점과 채굴·벌목 표시 개선.
 - Windows 강제 영문 전환 제거와 이동키 보완. REI 목록 앞쪽 배치 및 검색, 이동석 중심과 가까운 주변 8개 표시.
