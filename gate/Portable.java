@@ -24,6 +24,7 @@ final class Portable implements Listener {
     private final Set<UUID> active=new HashSet<>();
     private final Set<UUID> pending=new HashSet<>();
     private boolean compatible;
+    private java.lang.reflect.Method blacklist;
     private static final String AX="com.artillexstudios.axshulkers.";
     Portable(Gate g,Backpacks b){
         gate=g;bags=b;root=g.getDataFolder().toPath().resolve("shulker-backup");
@@ -34,9 +35,10 @@ final class Portable implements Listener {
                 type("utils.ShulkerUtils").getMethod("removeShulkerUUID",ItemStack.class);
                 type("AxShulkers").getMethod("getDB");
                 type("cache.Shulkerboxes").getMethod("getShulkerMap");
+                blacklist=type("utils.BlacklistUtils").getMethod("isBlacklisted",ItemStack.class);
                 for(var l:HandlerList.getRegisteredListeners(ax)){
                     var listener=l.getListener();
-                    if(Set.of("ShulkerOpenListener","PlayerInteractListener","InventoryClickListener","BlockPlaceListener","BlockDispenseListener").contains(listener.getClass().getSimpleName()))
+                    if(Set.of("CommandListener","ShulkerOpenListener","PlayerInteractListener","InventoryClickListener","BlockPlaceListener","BlockDispenseListener").contains(listener.getClass().getSimpleName()))
                         HandlerList.unregisterAll(listener);
                 }
                 compatible=true;
@@ -123,6 +125,7 @@ final class Portable implements Listener {
             ||!p.getItemOnCursor().isEmpty()||active.contains(p.getUniqueId()))return;
         var x=p.getInventory().getItem(slot);
         if(!box(x)||x.getAmount()!=1)return;
+        if(ax!=null&&!compatible){p.sendMessage("AxShulkers 버전 또는 DB를 확인해 주세요.");return;}
         try{
             UUID id=legacy(x);
             if(ro){
@@ -156,7 +159,10 @@ final class Portable implements Listener {
         });
     }
     boolean banned(ItemStack x){
-        return x!=null&&!x.isEmpty()&&(bags.blocked(x)||gate.getConfig().getStringList("shulker-deny").contains(x.getType().name()));
+        if(x==null||x.isEmpty())return false;
+        if(bags.blocked(x)||gate.getConfig().getStringList("shulker-deny").contains(x.getType().name()))return true;
+        try{return blacklist!=null&&(boolean)blacklist.invoke(null,x);}
+        catch(ReflectiveOperationException ex){return true;}
     }
     @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)
     public void click(InventoryClickEvent e){
@@ -177,6 +183,10 @@ final class Portable implements Listener {
             e.setCancelled(true);request(p,e.getSlot(),e.isShiftClick());
         }
     }
+    @EventHandler(ignoreCancelled=true) public void command(PlayerCommandPreprocessEvent e){
+        if(e.getPlayer().getOpenInventory().getTopInventory().getHolder() instanceof View
+            &&!e.getMessage().startsWith("/charactergate:backpack ui "))e.setCancelled(true);
+    }
     @EventHandler public void drag(InventoryDragEvent e){if(e.getInventory().getHolder() instanceof View)e.setCancelled(true);}
     @EventHandler public void close(InventoryCloseEvent e){
         if(e.getInventory().getHolder() instanceof View v&&e.getPlayer() instanceof Player p){
@@ -192,6 +202,19 @@ final class Portable implements Listener {
             p.sendMessage("먼저 셜커를 열어 이전을 확인하세요.");e.setCancelled(true);return;
         }
         e.setCancelled(true);request(p,e.getHand()==EquipmentSlot.OFF_HAND?40:p.getInventory().getHeldItemSlot(),false);
+    }
+    @EventHandler(ignoreCancelled=true) public void hopper(InventoryMoveItemEvent e){
+        if(e.getDestination().getHolder() instanceof ShulkerBox&&banned(e.getItem()))e.setCancelled(true);
+    }
+    @EventHandler(ignoreCancelled=true) public void placedClick(InventoryClickEvent e){
+        if(!(e.getInventory().getHolder() instanceof ShulkerBox))return;
+        if(e.isShiftClick()&&e.getClickedInventory()==e.getWhoClicked().getInventory()&&banned(e.getCurrentItem()))e.setCancelled(true);
+        if(e.getRawSlot()<0||e.getRawSlot()>=e.getInventory().getSize())return;
+        if(banned(e.getCursor())||e.getHotbarButton()>=0&&banned(e.getWhoClicked().getInventory().getItem(e.getHotbarButton()))
+            ||e.getClick()==ClickType.SWAP_OFFHAND&&banned(e.getWhoClicked().getInventory().getItemInOffHand()))e.setCancelled(true);
+    }
+    @EventHandler(ignoreCancelled=true) public void placedDrag(InventoryDragEvent e){
+        if(e.getInventory().getHolder() instanceof ShulkerBox&&banned(e.getOldCursor())&&e.getRawSlots().stream().anyMatch(i->i<27))e.setCancelled(true);
     }
     @EventHandler public void place(BlockPlaceEvent e){
         if(!box(e.getItemInHand())&&!bags.isPack(e.getItemInHand()))return;

@@ -183,15 +183,18 @@ implements Listener {
         protected boolean removeEldestEntry(java.util.Map.Entry<UUID,String> e){return size()>512;}
     };
     private long revision;
+    private final java.util.Map<UUID,Long> changed=new java.util.LinkedHashMap<>(128,.75f,true){
+        protected boolean removeEldestEntry(java.util.Map.Entry<UUID,Long> e){return size()>512;}
+    };
     private void previewRows(Player p,UUID id,Bag bag){
         var rows=new java.util.ArrayList<Object>();
-        int total=bag.storage.length;
+        int total=bag.storage.length;var kinds=new java.util.HashMap<ItemStack,Integer>();
         for(int i=0;i<total+bag.modules.length;i++){
             var x=i<total?bag.storage[i]:bag.modules[i-total];
             if(x==null||x.isEmpty())continue;
             var meta=x.getItemMeta();
             rows.add(new Object[]{i,x.getType().getKey().toString(),x.getAmount(),
-                meta.hasItemModel()?meta.getItemModel().toString():"",x.asOne().hashCode(),x.getEnchantments().isEmpty()?0:1});
+                meta.hasItemModel()?meta.getItemModel().toString():"",kinds.computeIfAbsent(x.asOne(),unused->kinds.size()),x.getEnchantments().isEmpty()?0:1});
         }
         send(p,"grid211",id.toString(),total,rows);
     }
@@ -249,7 +252,7 @@ implements Listener {
         for(var s:p.getInventory().getContents())if(s!=null&&s.getType()==Material.BARREL){
             var b=pack(s);if(b!=null&&b.id!=null)ids.put(b.id,b);
         }
-        String sig=session.id()+":"+locks+":"+mining+":"+ids.keySet()+":"+revision;
+        String sig=session.id()+":"+locks+":"+mining+":"+ids+":"+ids.keySet().stream().map(changed::get).toList()+":"+p.isOp();
         if(sig.equals(states.get(id)))return;
         if(!states.containsKey(id)){
             var recipes=new java.util.TreeMap<String,String>();
@@ -261,15 +264,15 @@ implements Listener {
                 }
             });
             send(p,"recipes278",recipes);catalog(p);
-            gate.travelMap.policies.send(p);
         }
+        if(!states.containsKey(id)||!states.get(id).endsWith(":"+p.isOp()))gate.travelMap.policies.send(p);
         states.put(id,sig);
         send(p,"state278",locks,mining);
         for(var b:ids.values())try{
-            String text=previews.get(b.id);
-            if(text==null){text=summary(load(b));previews.put(b.id,text);}
+            var snapshot=automatic(b);String text=previews.get(b.id);
+            if(text==null){text=summary(snapshot);previews.put(b.id,text);}
             send(p,"preview278",b.id.toString(),text);
-            previewRows(p,b.id,load(b));
+            previewRows(p,b.id,snapshot);
         }catch(Exception ex){fail(p,ex);}
     }
     // Native carrier and logical item identity stay separate on Paper.
@@ -1115,7 +1118,7 @@ implements Listener {
             yamlConfiguration.set("modules." + n, bag.modules[n]);
         }
         Profiles.write(this.directory.resolve(String.valueOf(bag.pack.id) + ".yml"), yamlConfiguration);
-        snapshots.remove(bag.pack.id);previews.put(bag.pack.id,summary(bag));revision++;
+        snapshots.remove(bag.pack.id);previews.put(bag.pack.id,summary(bag));changed.put(bag.pack.id,++revision);
     }
 
     @EventHandler

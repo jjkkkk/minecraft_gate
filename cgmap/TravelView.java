@@ -50,6 +50,7 @@ public final class TravelView {
         PayloadTypeRegistry.clientboundPlay().register(TravelPacket.TYPE, TravelPacket.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(TravelPacket.TYPE, TravelPacket.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(TravelPacket.TYPE, (travelPacket, context) -> TravelView.receive(travelPacket.row()));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler,sender,mc)->Settings.join());
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->PackState.clear());
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
             if (screen != null && (minecraft.gui.screen() != screen || System.currentTimeMillis() > expires)) {

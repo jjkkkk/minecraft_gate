@@ -66,15 +66,39 @@ public final class Settings extends Screen {
         }
         return Math.clamp(v,0,o.max);
     }
+    private static Path cache(){
+        var info=Minecraft.getInstance().getCurrentServer();
+        return info==null?null:local.resolveSibling("gate-policy-"+External.token(info.ip)+".json");
+    }
+    static void join(){
+        Path path=cache();
+        if(path==null||!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||!rules.isEmpty())return;
+        try{
+            if(Files.size(path)>20000)return;
+            var cached=com.google.gson.JsonParser.parseString(Files.readString(path)).getAsJsonObject();
+            load(cached);
+        }catch(Exception ex){rules.clear();System.err.println("서버 설정 캐시 무시");}
+    }
     static void receive(JsonArray a){
+        var data=a.get(2).getAsJsonObject();
+        op=a.get(1).getAsBoolean();
+        load(data);
+        var path=cache();
+        if(path!=null&&!Files.isSymbolicLink(path))try{Files.writeString(path,data.toString(),LinkOption.NOFOLLOW_LINKS,StandardOpenOption.CREATE,StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.WRITE);}
+        catch(IOException ex){System.err.println("서버 설정 캐시 저장 실패");}
+    }
+    private static void load(com.google.gson.JsonObject data){
         LiveOptions.connect();
-        op=a.get(1).getAsBoolean();rules.clear();
-        a.get(2).getAsJsonObject().entrySet().forEach(e->{
+        rules.clear();
+        data.entrySet().forEach(e->{
             var v=e.getValue().getAsJsonArray();
             if(v.size()==4)rules.put(e.getKey(),new int[]{v.get(0).getAsInt(),v.get(1).getAsInt(),v.get(2).getAsInt(),v.get(3).getAsInt()});
         });
         LiveOptions.apply(false);External.sync();
-        if(Minecraft.getInstance().gui.screen() instanceof Settings s)s.rebuildWidgets();
+        if(Minecraft.getInstance().gui.screen() instanceof Settings s){
+            if(!op)s.admin=false;
+            s.rebuildWidgets();
+        }
     }
     static void clear(){LiveOptions.apply(true);External.restore();rules.clear();op=false;Grid.clear();}
     static void removeExternal(){options.keySet().removeIf(k->k.startsWith("ext_"));}
@@ -117,6 +141,7 @@ public final class Settings extends Screen {
     }
     protected void init(){
         int left=width/2-150;
+        long missing=rules.keySet().stream().filter(k->k.startsWith("ext_")&&!options.containsKey(k)).count();
         var list=options.values().stream().filter(o->{
             var r=rules.get(o.id);
             if(admin)return true;
@@ -124,7 +149,7 @@ public final class Settings extends Screen {
         }).toList();
         int count=Math.max(1,(height-78)/22),last=Math.max(0,(list.size()-1)/count);
         page=Math.min(page,last);
-        button(left,10,194,(admin?"OP · 설정 권한":"개인 · 서버 통합 설정")+"  "+(page+1)+"/"+(last+1),()->{});
+        button(left,10,194,(admin?"OP · 권한"+(missing>0?" · 미연동 "+missing:""):"개인 · 서버 통합 설정")+"  "+(page+1)+"/"+(last+1),()->{});
         if(op)button(left+198,10,102,admin?"개인 설정":"OP 설정",()->{admin=!admin;page=0;capture=null;rebuildWidgets();});
         for(int i=0;i<count&&page*count+i<list.size();i++){
             var o=list.get(page*count+i);String key=o.id;
@@ -133,7 +158,8 @@ public final class Settings extends Screen {
             int value=admin?r[1]:get(key);
             boolean lock=!admin&&(r[0]==1||r[0]==3);
             int w=admin?212:300;boolean range=admin&&r[0]==2;
-            String label=key.equals(capture)?"키 입력 · Del 항상":o.name+"  "+o.format(value);
+            String label=key.equals(capture)?"키 입력 · Del 항상":o.format(value)+"  "+o.name;
+            if(admin&&key.startsWith("ext_")&&!managed(key))label="신규 "+label;
             int step=o.max>20?5:1;
             int low=r[0]==2?r[2]:0,high=r[0]==2?r[3]:o.max;
             button(left,y,range?w-84:w-42,(lock?"🔒 ":"")+font.plainSubstrByWidth(label,range?w-96:w-54),()->{

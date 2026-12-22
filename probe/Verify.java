@@ -166,6 +166,7 @@ public final class Verify extends JavaPlugin {
             var ax=Bukkit.getPluginManager().getPlugin("AxShulkers");
             if(ax!=null){
                 require(ax.isEnabled()&&(boolean)field(portable,"compatible"),"Ax boot");
+                require(org.bukkit.event.HandlerList.getRegisteredListeners(ax).stream().noneMatch(l->l.getListener().getClass().getSimpleName().equals("CommandListener")),"Ax command listener");
                 var axUtil=ax.getClass().getClassLoader().loadClass("com.artillexstudios.axshulkers.utils.ShulkerUtils");
                 var legacy211=orange.clone();
                 var axId=(UUID)axUtil.getMethod("addShulkerUUID",ItemStack.class).invoke(null,legacy211);
