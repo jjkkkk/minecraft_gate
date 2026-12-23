@@ -158,7 +158,7 @@ final class Portable implements Listener {
             switchTo(p,current,slot,before,ro);
         });
     }
-    private void switchTo(Player p,org.bukkit.inventory.Inventory current,int slot,ItemStack before,boolean ro){
+    void switchTo(Player p,org.bukkit.inventory.Inventory current,int slot,ItemStack before,boolean ro){
         if(p.getGameMode()!=GameMode.SURVIVAL||p.getOpenInventory().getTopInventory()!=current||
            !p.getItemOnCursor().isEmpty()||!before.equals(p.getInventory().getItem(slot)))return;
         if(current.getHolder() instanceof View v){

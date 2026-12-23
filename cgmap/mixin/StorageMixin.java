@@ -175,6 +175,19 @@ abstract class StorageMixin {
    else if(e.button()==0||e.button()==1)Minecraft.getInstance().getConnection().sendCommand("charactergate:backpack extra "+extra+" "+e.button());
    cgBlocked=true;ci.setReturnValue(true);return;
   }
+  // A portable shulker must not predict a vanilla half-stack pickup during a switch.
+  if(e.button()==1&&e.modifiers()==0&&PackState.selected(this,PackState.slot)
+     &&(Object)this instanceof ShulkerBoxScreen box&&box.getMenu().getCarried().isEmpty()){
+   Slot target=getHoveredSlot(e.x(),e.y());
+   if(target!=null&&target.container==Minecraft.getInstance().player.getInventory()){
+    var item=target.getItem();
+    if(cgmap.BackpackKey.isBackpack(item)||item.getItem() instanceof net.minecraft.world.item.BlockItem b
+       &&b.getBlock() instanceof net.minecraft.world.level.block.ShulkerBoxBlock){
+     cgSend("switch",PackState.slot+","+target.getContainerSlot());
+     cgBlocked=true;ci.setReturnValue(true);return;
+    }
+   }
+  }
   if(cgCount()==0||!Minecraft.getInstance().player.containerMenu.getCarried().isEmpty())return;
   Slot s=getHoveredSlot(e.x(),e.y());
   if(e.button()==0)for(int i=0;i<cgCount();i++){

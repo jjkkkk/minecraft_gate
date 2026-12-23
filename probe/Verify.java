@@ -411,7 +411,12 @@ public final class Verify extends JavaPlugin {
                 var queue212=(Set<?>)field(portable,"pending");
                 require(click212.isCancelled()&&queue212.remove(player.getUniqueId()),"right click intercepted "+dest212);
                 var target212=pi.getItem(dest212).clone();
-                call(portable,"switchTo",player,prior,dest212,target212,false);
+                if(dest212==13||dest212==9){
+                    int from=dest212==13?12:13;
+                    call(packs,"command",player,(Object)new String[]{"ui","switch","27,"+dest212});
+                    require(player.getOpenInventory().getTopInventory()==prior,"stale shulker command");
+                    call(packs,"command",player,(Object)new String[]{"ui","switch",from+","+dest212});
+                }else call(portable,"switchTo",player,prior,dest212,target212,false);
                 var next=player.getOpenInventory().getTopInventory();
                 require(next!=prior&&next.getSize()==27,"switch "+dest212);
                 call(portable,"switchTo",player,prior,dest212,target212,false);

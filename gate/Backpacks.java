@@ -756,6 +756,19 @@ implements Listener {
             }
             return;
         }
+        if(stringArray.length==3&&stringArray[0].equals("ui")&&stringArray[1].equals("switch")){
+            var top=player.getOpenInventory().getTopInventory();
+            if(!(top.getHolder() instanceof Portable.View current)||!loggedIn(player))return;
+            var pair=stringArray[2].split(",",-1);
+            if(pair.length!=2||!pair[0].equals(Integer.toString(current.slot)))return;
+            try{
+                int dest=Integer.parseInt(pair[1]);
+                if(dest<0||dest>=36||dest==current.slot)return;
+                var item=player.getInventory().getItem(dest);
+                if(Portable.box(item)||isPack(item))portable.switchTo(player,top,dest,item.clone(),false);
+            }catch(NumberFormatException ignored){}
+            return;
+        }
         if(stringArray.length>0&&stringArray[0].equals("ui")){organize(player,stringArray);return;}
         PlayerInventory playerInventory = player.getInventory();
         if (stringArray.length == 2 && stringArray[0].equals("container")) {

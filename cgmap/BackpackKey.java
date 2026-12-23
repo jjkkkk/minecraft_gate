@@ -88,7 +88,7 @@ public final class BackpackKey implements ClientModInitializer {
       }
    }
 
-   private static boolean isBackpack(ItemStack var0) {
+   public static boolean isBackpack(ItemStack var0) {
       CustomData var1 = (CustomData)var0.get(DataComponents.CUSTOM_DATA);
       return var1 != null && var1.copyTag().getCompoundOrEmpty("PublicBukkitValues").contains("charactergate:backpack_tier");
    }
