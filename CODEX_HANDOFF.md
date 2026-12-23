@@ -1,5 +1,8 @@
 # CharacterGate 인수인계
 
+## 2.12.1-beta.1 · fix/shulker-right-click · #12 B2
+Gate 2.12.1-beta.1과 Map 1.11.1-beta.1을 함께 사용한다. f696b4f에 셜커 전환 경로와 회귀 검사 추가. 검증 내역은 CHANGELOG.md 참고. 베타만 승인, 실사용 확인 및 최종 배포 대기.
+
 ## 2.12.0 · jjkkkk/minecraft_gate · #10
 Paper/Fabric 26.2, JDK 25, Gate 2.12.0, Map 1.11.0, Enchants 2.1.2-ko.12. feature/2120에서 기본 3건과 선택 2·5·6 및 Q 보호. 사용자 병합·공개 승인. 검증 결과는 BUGS.md, 배포 상태와 PR은 #10 참조.
 BagLayout/StorageMixin은 배낭 좌표, Portable은 보관함 저장과 전환, Gate/DropGuardMixin은 잠금, TravelView/AtlasView는 지도 표시 담당. 기존 데이터 형식 유지. 다른 프로젝트와 운영 서버 변경 없음.

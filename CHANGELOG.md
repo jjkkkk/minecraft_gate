@@ -1,5 +1,11 @@
 # 변경 기록
 
+## CharacterGate 2.12.1-beta.1 · 휴대용 셜커 전환 테스트
+- 휴대용 셜커에서 다른 셜커 또는 배낭을 우클릭할 때 전환 요청을 따로 처리한다. #12 B2 관련 수정이며 OP 어그로 기능은 제외했다.
+- 서버와 게임을 종료하고 백업한 뒤 Paper 26.2 plugins의 Gate와 Fabric 26.2 mods의 CharacterMap을 함께 교체한다. CustomEnchants 2.1.2-ko.12는 변경 없음.
+- Paper 25묶음을 통과한 코드와 베타의 클래스 파일이 일치한다. Fabric 클래스 로딩과 설치·복구 6건을 확인했다. 실제 마우스 조작은 실사용 확인이 필요하다.
+- 휴대용 셜커를 열어 커서를 비우고 소지품의 다른 셜커와 배낭을 각각 우클릭한다. 재접속 후 내용물도 확인한다. 결과는 [체크리스트 B2](https://github.com/jjkkkk/minecraft_gate/issues/12)에 기록한다.
+
 ## CharacterGate 2.12.0 · 배낭과 셜커 전환, 지도 정리, 잠금 보호
 
 - Paper 26.2 서버에 CharacterGate 2.12.0과 CustomEnchants 2.1.2-ko.12, Fabric 26.2 클라이언트에 CharacterMap 1.11.0을 사용한다. 서버와 게임을 종료하고 전체 백업한 뒤 ZIP의 server/plugins, client/mods를 구분해 교체한다.
