@@ -24,8 +24,9 @@ public final class BackpackKey implements ClientModInitializer {
       var screen=mc.gui.screen();var window=mc.getWindow();
       if(screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen){
          String title=screen.getTitle().getString();
-         if(title.endsWith("배낭 · 하단 모듈")&&title.startsWith("[")){
-            int need=title.startsWith("[63]")?264:246;
+         if(title.endsWith("배낭 · 하단 모듈")){
+            int rows=((net.minecraft.client.gui.screens.inventory.ContainerScreen)screen).getMenu().slots.size()/9-5;
+            int need=new BagLayout(rows,title.startsWith("[63]")?2:title.startsWith("[54]")?1:0,false).height()+4;
             if(window.getGuiScaledHeight()<need&&window.getGuiScale()>1){
                reduced=true;
                window.setGuiScale(Math.max(1,window.getHeight()/need));

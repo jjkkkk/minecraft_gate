@@ -61,7 +61,7 @@ PluginMessageListener {
         this.send(player, "begin", visit.token(), this.g.waystones.key(session),center.getBlockX(),center.getBlockZ());
         for (int n2 : list) {
             Location location = this.g.frontier.altar(n2);
-            this.send(player, "point", n2, this.g.frontier.name(n2) + this.g.land.marker(session, n2, "map"), location.getBlockX(), location.getBlockZ(), this.g.waystones.personal(session, n2) ? "\uac1c\uc778" : "\uae38\ub4dc \uacf5\uc720");
+            this.send(player, "point", n2, this.g.frontier.name(n2) + this.g.land.marker(session, n2, "map"), location.getBlockX(), location.getBlockZ(), this.g.waystones.personal(session, n2) ? "\uac1c\uc778" : "\uae38\ub4dc \uacf5\uc720",this.g.atlas.status(session,n2));
         }
         this.send(player, "end");
         return true;

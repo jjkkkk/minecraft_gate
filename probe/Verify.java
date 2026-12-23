@@ -299,6 +299,22 @@ public final class Verify extends JavaPlugin {
             require(mods[3].getPersistentDataContainer().get(key("disabled"),PersistentDataType.BYTE)==1,"toggle");
             getLogger().info("PASS box sort, sweep, bag sort/transfer, nesting protection, toggle");
             player.closeInventory();pi.clear();
+            player.closeInventory();actor.containerMenu=actor.inventoryMenu;
+            pi.clear();pi.setHeldItemSlot(0);pi.setItem(0,ItemStack.of(Material.APPLE,3));pi.setItem(35,ItemStack.of(Material.DIAMOND,12));
+            call(packs,"organize",player,new String[]{"ui","lock","0"});
+            for(boolean all:new boolean[]{false,true}){
+                var event212=new org.bukkit.event.inventory.InventoryClickEvent(player.getOpenInventory(),
+                    org.bukkit.event.inventory.InventoryType.SlotType.CONTAINER,35,
+                    all?org.bukkit.event.inventory.ClickType.CONTROL_DROP:org.bukkit.event.inventory.ClickType.DROP,
+                    all?org.bukkit.event.inventory.InventoryAction.DROP_ALL_SLOT:org.bukkit.event.inventory.InventoryAction.DROP_ONE_SLOT);
+                event212.callEvent();
+                require(event212.isCancelled(),"locked inventory drop");
+                require(!actor.drop(all)&&pi.getItem(0).getAmount()==3,"locked hotbar drop "+all);
+            }
+            call(packs,"organize",player,new String[]{"ui","lock","0"});
+            require(actor.drop(false)&&pi.getItem(0).getAmount()==2,"unlocked drop");
+            pi.clear();
+            getLogger().info("PASS inventory and world Q, Ctrl-Q, unlock");
             getLogger().info("PASS lock, sort, transfer conservation");
             var bulk=recipe("backpack_module_bulk");
             for(int t=1;t<=5;t++)bulk=craft(bulk,recipe("module_kit_"+t));
@@ -382,6 +398,29 @@ public final class Verify extends JavaPlugin {
             call(packs,"organize",player,new String[]{"ui","in","0"});
             require(((ItemStack[])field(viewed,"storage"))[0].getAmount()==512,"deposit 512");
             player.closeInventory();
+            pi.setItem(12,stored);pi.setItem(13,new ItemStack(Material.BLUE_SHULKER_BOX));
+            call(packs,"openItem",player,9);
+            for(int dest212:new int[]{0,12,13,9}){
+                var prior=player.getOpenInventory().getTopInventory();
+                if(dest212==13)prior.setItem(8,new ItemStack(Material.IRON_INGOT,27));
+                int raw212=prior.getSize()+(dest212<9?27+dest212:dest212-9);
+                var click212=new org.bukkit.event.inventory.InventoryClickEvent(player.getOpenInventory(),
+                    org.bukkit.event.inventory.InventoryType.SlotType.CONTAINER,raw212,
+                    org.bukkit.event.inventory.ClickType.RIGHT,org.bukkit.event.inventory.InventoryAction.PICKUP_HALF);
+                click212.callEvent();
+                var queue212=(Set<?>)field(portable,"pending");
+                require(click212.isCancelled()&&queue212.remove(player.getUniqueId()),"right click intercepted "+dest212);
+                var target212=pi.getItem(dest212).clone();
+                call(portable,"switchTo",player,prior,dest212,target212,false);
+                var next=player.getOpenInventory().getTopInventory();
+                require(next!=prior&&next.getSize()==27,"switch "+dest212);
+                call(portable,"switchTo",player,prior,dest212,target212,false);
+                require(next==player.getOpenInventory().getTopInventory(),"stale switch");
+            }
+            player.closeInventory();
+            require(((ItemStack[])call(portable,"read",pi.getItem(12)))[8].getAmount()==27,"shulker switch write");
+            require(((ItemStack[])field(call(packs,"load",data),"storage"))[0].getAmount()==512,"bag switch write");
+            getLogger().info("PASS four storage switches, stale request, shulker and bulk contents");
             var older=first.clone();older.editMeta(m->m.getPersistentDataContainer().remove(key("item_id")));
             pi.setItem(20,older);call(packs,"migrate",player);
             require(call(packs,"pack",pi.getItem(20)).equals(firstPack)&&pi.getItem(20).getPersistentDataContainer().has(key("item_id")),"old migration");

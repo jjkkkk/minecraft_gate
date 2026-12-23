@@ -1,5 +1,6 @@
 package cgmap;
 
+import net.minecraft.client.Minecraft;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
@@ -39,7 +40,20 @@ public final class AtlasView implements IClientPlugin {
    static String key = "";
    static final List<JsonArray> rows = new ArrayList<>();
    static boolean ready;
-   static final List<PolygonOverlay> boundaries = new ArrayList<>();
+   record Site(int id,String name,String dimension,int x,int z,String state,PolygonOverlay outline){}
+   static final List<Site> sites=new ArrayList<>();
+   static PolygonOverlay hovered,shown;
+   public static boolean replaces(ClientWaypointImpl point){
+      return !sites.isEmpty()&&ID.equals(point.getModId())&&ruins.contains(point.getGuid());
+   }
+   static void updateOutline(Minecraft mc)throws Exception{
+      if(!(mc.gui.screen() instanceof journeymap.client.ui.fullscreen.Fullscreen))hovered=null;
+      if(shown!=hovered){
+         if(shown!=null)api.remove(shown);
+         shown=null;
+         if(hovered!=null){api.show(hovered);shown=hovered;}
+      }
+   }
 
    public String getModId() {
       return "charactermap";
@@ -70,12 +84,12 @@ public final class AtlasView implements IClientPlugin {
       regionName = "";
       FogHint.clear();
       ruins.clear();
-      boundaries.clear();
+      sites.clear();hovered=shown=null;
       if (api != null) {
          api.removeAll("charactermap", DisplayType.Polygon);
       }
 
-      Nearby.reset();
+
    }
 
    static void apply() throws Exception {
@@ -132,8 +146,10 @@ public final class AtlasView implements IClientPlugin {
                }
 
                PolygonOverlay var9 = boundary(var3, var8, var7);
-               api.show(var9);
-               boundaries.add(var9);
+               if(var3.size()>=13){
+                  int id=Integer.parseInt(var6.substring(4));
+                  sites.add(new Site(id,var7,var8,var3.get(10).getAsInt(),var3.get(11).getAsInt(),var3.get(12).getAsString(),var9));
+               }
             }
          }
 
@@ -163,8 +179,8 @@ public final class AtlasView implements IClientPlugin {
          new ShapeProperties().setStrokeColor(15912067).setStrokeOpacity(0.8F).setStrokeWidth(2.4F).setFillColor(15912067).setFillOpacity(0.0F),
          new MapPolygon(var3)
       );
-      var7.setLabel(Settings.get("labels")==2?var2:"");
-      var7.setActiveUIs(new UI[]{UI.Fullscreen, UI.Minimap});
+      var7.setLabel("");
+      var7.setActiveUIs(new UI[]{UI.Fullscreen});
       return var7;
    }
 }

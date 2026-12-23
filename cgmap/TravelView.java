@@ -69,6 +69,7 @@ public final class TravelView {
     static void receive(String string) {
         JsonArray jsonArray = JsonParser.parseString((String)string).getAsJsonArray();
         switch (jsonArray.get(0).getAsString()) {
+            case "slot212": PackState.mark(jsonArray.get(1).getAsInt());return;
             case "grid211": Grid.receive(jsonArray);return;
             case "rules211": Settings.receive(jsonArray);return;
             case "catalog210": cgmap.catalog.Synced.receive(jsonArray);return;
@@ -85,7 +86,7 @@ public final class TravelView {
             }
             case "point": {
                 if (token == null) break;
-                points.add(new Point(jsonArray.get(1).getAsInt(), jsonArray.get(2).getAsString(), jsonArray.get(3).getAsInt(), jsonArray.get(4).getAsInt(), jsonArray.get(5).getAsString()));
+                points.add(new Point(jsonArray.get(1).getAsInt(), jsonArray.get(2).getAsString(), jsonArray.get(3).getAsInt(), jsonArray.get(4).getAsInt(), jsonArray.get(5).getAsString(),jsonArray.size()>6?jsonArray.get(6).getAsString():"중립"));
                 break;
             }
             case "end": {
@@ -125,57 +126,76 @@ public final class TravelView {
         }
     }
 
-    public static void draw(Fullscreen fullscreen, MapRenderer mapRenderer, GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2) {
-        if (fullscreen != screen) {
-            return;
+    static MapGroups<Point> pins(Fullscreen view,MapRenderer renderer){
+        var result=new MapGroups<Point>();
+        double scale=JmUI.calculateScaleFactor();
+        if(view==screen){
+            for(Point p:points)add(result,view,renderer,scale,p);
+        }else if(renderer.getUIState()!=null&&renderer.getUIState().dimension!=null){
+            String dimension=renderer.getUIState().dimension.identifier().toString();
+            for(var s:AtlasView.sites)if(s.dimension().equals(dimension))
+                add(result,view,renderer,scale,new Point(s.id(),s.name(),s.x(),s.z(),"",s.state()));
         }
-        double d = JmUI.calculateScaleFactor();
-        Minecraft minecraft = Minecraft.getInstance();
-        var center=mapRenderer.getBlockPixelInGridExact(originX+0.5,originZ+0.5);
-        int cx=(int)(center.x/d),cy=(int)(center.y/d);
-        guiGraphicsExtractor.fill(cx-5,cy-1,cx+6,cy+2,0xffffcf72);
-        guiGraphicsExtractor.fill(cx-1,cy-5,cx+2,cy+6,0xffffcf72);
-        for (Point point : points) {
-            Point2D.Double double_ = mapRenderer.getBlockPixelInGridExact((double)point.x + 0.5, (double)point.z + 0.5);
-            int n3 = (int)(double_.x / d);
-            int n4 = (int)(double_.y / d);
-            if (n3 < 0 || n4 < 0 || n3 >= fullscreen.width || n4 >= fullscreen.height) continue;
-            boolean hover=Math.hypot(n-n3,n2-n4)<=9;int r=hover?5:3;
-            guiGraphicsExtractor.fill(n3-r,n4-r,n3+r+1,n4+r+1, -15132391);
-            guiGraphicsExtractor.fill(n3-r+1,n4-r+1,n3+r,n4+r, point.access.equals("\uac1c\uc778") ? -12447 : -10098982);
-            if(Settings.get("labels")==2||hover&&Settings.get("labels")==1) guiGraphicsExtractor.text(minecraft.font, point.name, Math.max(2,Math.min(fullscreen.width-minecraft.font.width(point.name)-2,n3+7)), Math.max(2,n4-4), -1, true);
-        }
-        guiGraphicsExtractor.fill(5, fullscreen.height - 22, 183, fullscreen.height - 5, -433969621);
-        guiGraphicsExtractor.text(minecraft.font, "\ubaa9\ub85d\uc73c\ub85c  |  \ubaa9\uc801\uc9c0 \ud45c\uc2dd\uc744 \ud074\ub9ad\ud558\uc138\uc694", 10, fullscreen.height - 18, -1, true);
+        return result;
     }
-
-    public static boolean pick(Fullscreen fullscreen, MapRenderer mapRenderer, double d, double d2) {
-        if (fullscreen != screen) {
-            return false;
-        }
-        if (d >= 5.0 && d <= 183.0 && d2 >= (double)(fullscreen.height - 22) && d2 <= (double)(fullscreen.height - 5)) {
-            TravelView.select(0);
-            return true;
-        }
-        double d3 = JmUI.calculateScaleFactor();
-        double d4 = 64.0;
-        Point point = null;
-        for (Point point2 : points) {
-            Point2D.Double double_ = mapRenderer.getBlockPixelInGridExact((double)point2.x + 0.5, (double)point2.z + 0.5);
-            double d5 = d - double_.x / d3;
-            double d6 = d2 - double_.y / d3;
-            double d7 = d5 * d5 + d6 * d6;
-            if (!(d7 <= d4)) continue;
-            d4 = d7;
-            point = point2;
-        }
-        if (point == null) {
-            return false;
-        }
-        TravelView.select(point.id);
-        return true;
+    static void add(MapGroups<Point> pins,Fullscreen view,MapRenderer renderer,double scale,Point p){
+        var pos=renderer.getBlockPixelInGridExact(p.x+.5,p.z+.5);
+        int x=(int)(pos.x/scale),y=(int)(pos.y/scale);
+        if(x>=0&&y>=0&&x<view.width&&y<view.height)pins.add(x,y,p);
     }
-
-    record Point(int id, String name, int x, int z, String access) {
+    public static void draw(Fullscreen view, MapRenderer renderer, GuiGraphicsExtractor g, int mx, int my) {
+        AtlasView.hovered=null;
+        if(view!=screen&&AtlasView.sites.isEmpty())return;
+        var font=Minecraft.getInstance().font;
+        if(view==screen){
+            var pos=renderer.getBlockPixelInGridExact(originX+.5,originZ+.5);
+            int x=(int)(pos.x/JmUI.calculateScaleFactor()),y=(int)(pos.y/JmUI.calculateScaleFactor());
+            g.fill(x-4,y-1,x+5,y+2,0xff7abaff);g.fill(x-1,y-4,x+2,y+5,0xff7abaff);
+            g.fill(5,view.height-22,43,view.height-5,0xcc231e21);
+            g.text(font,"목록",12,view.height-18,-1,true);
+        }
+        int labels=Settings.get("labels");
+        for(var group:pins(view,renderer).groups){
+            Point p=group.first.value();
+            int x=group.first.x(),y=group.first.y();
+            boolean over=group.hit(mx,my);
+            if(group.count>1){
+                String count=""+group.count;
+                int w=font.width(count)/2;
+                g.fill(x-w-3,y-6,x+w+4,y+6,over?0xff356aae:0xff403a49);
+                g.text(font,count,x-w,y-4,0xffffefd0,true);
+                if(over)g.setTooltipForNextFrame(net.minecraft.network.chat.Component.literal("이동석 "+count+"개 · 클릭하여 확대"),mx,my);
+                continue;
+            }
+            int color=over?0xff71baff:switch(p.state){
+                case "내 소유"->0xff85d99d;
+                case "타인 소유"->0xffff8878;
+                case "점령 가능"->0xffffce78;
+                default->0xffb7b7ba;
+            };
+            for(int i=-4;i<=4;i++){
+                int r=4-Math.abs(i);
+                g.fill(x-r,y+i,x+r+1,y+i+1,0xff382e37);
+                if(r>0)g.fill(x-r+1,y+i,x+r,y+i+1,color);
+            }
+            String name=p.name;
+            if(over){
+                for(var site:AtlasView.sites)if(site.id()==p.id){AtlasView.hovered=site.outline();break;}
+                if(labels!=0)g.setTooltipForNextFrame(net.minecraft.network.chat.Component.literal(p.name+" · "+p.state+(p.access.isEmpty()?"":" · "+p.access)),mx,my);
+            }else if(labels==2){int suffix=name.indexOf(" [");if(suffix>=0)name=name.substring(0,suffix);g.text(font,name,Math.max(2,Math.min(view.width-font.width(name)-2,x+7)),Math.max(2,y-4),-1,true);}
+        }
     }
+    public static boolean pick(Fullscreen view, MapRenderer renderer, double x, double y) {
+        if(view==screen&&x>=5&&x<=43&&y>=view.height-22&&y<=view.height-5){select(0);return true;}
+        if(view!=screen&&AtlasView.sites.isEmpty())return false;
+        for(var group:pins(view,renderer).groups)if(group.hit(x,y)){
+            Point p=group.first.value();
+            if(group.count>1){
+                view.zoomIn();view.centerOn(p.x+.5,p.z+.5);return true;
+            }
+            if(view==screen){select(p.id);return true;}
+        }
+        return false;
+    }
+    record Point(int id,String name,int x,int z,String access,String state){}
 }

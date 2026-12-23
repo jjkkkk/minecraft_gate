@@ -36,6 +36,12 @@ final class Atlas implements Listener {
       var1.sendPluginMessage(this.g, "charactergate:atlas", this.json.toJson(var2).getBytes(StandardCharsets.UTF_8));
    }
 
+   String status(Session session,int id){
+      if(g.frontier.owns(session,id)&&g.land.occupied(id))return "내 소유";
+      if(g.land.occupied(id))return "타인 소유";
+      return g.frontier.built(id)?"점령 가능":"중립";
+   }
+
    void send(Player var1) {
       Session var2 = (Session)this.g.live.get(var1.getUniqueId());
       if (var2 != null && var1.getListeningPluginChannels().contains("charactergate:atlas")) {
@@ -56,7 +62,7 @@ final class Atlas implements Listener {
                var4.area(var5).vertices,
                var4.center(var5).getBlockX(),
                var6.getBlockY(),
-               var4.center(var5).getBlockZ()
+               var4.center(var5).getBlockZ(), var4.built(var5)?var6.getBlockX():var4.center(var5).getBlockX(),var4.built(var5)?var6.getBlockZ():var4.center(var5).getBlockZ(),status(var2,var5)
             );
             if (var4.built(var5) && this.g.waystones.access(var2, var5)) {
                this.packet(
@@ -92,7 +98,7 @@ final class Atlas implements Listener {
                      var4.area(var9).vertices,
                      var4.center(var9).getBlockX(),
                      var10.getBlockY(),
-                     var4.center(var9).getBlockZ()
+                     var4.center(var9).getBlockZ(),var10.getBlockX(),var10.getBlockZ(),status(var2,var9)
                   );
                }
             }

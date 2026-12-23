@@ -1,5 +1,10 @@
 # CharacterGate 인수인계
 
+## 2.12.0 · jjkkkk/minecraft_gate · #10
+Paper/Fabric 26.2, JDK 25, Gate 2.12.0, Map 1.11.0, Enchants 2.1.2-ko.12. feature/2120에서 기본 3건과 선택 2·5·6 및 Q 보호. 사용자 병합·공개 승인. 검증 결과는 BUGS.md, 배포 상태와 PR은 #10 참조.
+BagLayout/StorageMixin은 배낭 좌표, Portable은 보관함 저장과 전환, Gate/DropGuardMixin은 잠금, TravelView/AtlasView는 지도 표시 담당. 기존 데이터 형식 유지. 다른 프로젝트와 운영 서버 변경 없음.
+#1 댓글 7978317819까지 확인. 다음은 모드별 설정 관리 검토로 미승인. RadarMixin이 관리 서버의 몹 조회를 막는 점과 개인 설정의 외부 연동 동의 유지에 유의한다.
+
 ## 2.11.0 · [이슈 #8](https://github.com/jjkkkk/minecraft_gate/issues/8) · [PR #9](https://github.com/jjkkkk/minecraft_gate/pull/9) · [릴리스](https://github.com/jjkkkk/minecraft_gate/releases/tag/charactergate-v2.11.0)
 jjkkkk/minecraft_gate, feature/2110, JDK 25, Paper/Fabric 26.2. 기본 A01~A13 제작·병합·공개 승인. 선택 제안 4건 및 운영 변경 제외. #1 댓글 7946167577까지 확인. Gate 2.11.0, Enchants 2.1.2-ko.12, Map 1.10.0.
 Portable은 Ax 원본과 물리 아이템 보존, Policies와 Settings·External·LiveOptions는 OP 정책과 제한된 외부 설정 연동, Grid는 합산과 슬롯 표시, TravelView는 이동석 지도, addon/Enchant와 Reward는 잔불과 마법책 담당. 설치 전 INSTALL.md 확인. 승인받은 기본 동작 중 Ax 원본 접근은 읽기 전용으로 제한했다.

@@ -128,9 +128,13 @@ public final class Settings extends Screen {
     private void button(int x,int y,int w,String text,Runnable action){
         addRenderableWidget(Button.builder(Component.literal(text),b->action.run()).bounds(x,y,w,19).build());
     }
-    private void save(){
+    public static boolean folded(){return Boolean.parseBoolean(prefs.getProperty("foldModules"));}
+    public static void fold(boolean value){prefs.setProperty("foldModules",""+value);writePrefs();}
+    private static void writePrefs(){
         try(var out=Files.newOutputStream(local)){prefs.store(out,"CharacterMap 211");}catch(IOException e){System.err.println("개인 설정 저장 실패 "+e);}
-        LiveOptions.apply(false);External.sync();rebuildWidgets();
+    }
+    private void save(){
+        writePrefs();LiveOptions.apply(false);External.sync();rebuildWidgets();
     }
     private void send(String key,int[] v){
         if(op&&admin)ClientPlayNetworking.send(new TravelPacket("policy211 "+key+" "+v[0]+" "+v[1]+" "+v[2]+" "+v[3]));
