@@ -828,9 +828,21 @@ public final class Gate extends JavaPlugin implements Listener {
       }
    }
 
+   private boolean lockedSlot(Player p,int slot){
+      Session session=live.get(p.getUniqueId());
+      return session!=null&&slot>=0&&slot<36&&(session.data().getLong("inventory-locks")&(1L<<slot))!=0;
+   }
+
+   // Paper does not expose the source slot on PlayerDropItemEvent. Only the
+   // selected-slot overload drops from the hotbar. Cursor and container drops
+   // must not inherit the lock on an unrelated held item.
+   private static final StackWalker DROP_STACK=StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
    @EventHandler
    public void drop(PlayerDropItemEvent var1) {
-      if (this.waiting(var1.getPlayer())) {
+      Player p=var1.getPlayer();
+      if (this.waiting(p)||lockedSlot(p,p.getInventory().getHeldItemSlot())&&DROP_STACK.walk(frames->
+         frames.anyMatch(f->f.getClassName().equals("net.minecraft.server.level.ServerPlayer")
+            &&f.getMethodName().equals("drop")&&f.getDescriptor().equals("(Z)Z")))) {
          var1.setCancelled(true);
       }
    }
@@ -854,6 +866,12 @@ public final class Gate extends JavaPlugin implements Listener {
    @EventHandler
    public void inv(InventoryClickEvent var1) {
       HumanEntity var2 = var1.getWhoClicked();
+      if(var2 instanceof Player p&&var1.getClickedInventory()==p.getInventory()&&lockedSlot(p,var1.getSlot())){
+         switch(var1.getAction()){
+            case DROP_ONE_SLOT,DROP_ALL_SLOT -> var1.setCancelled(true);
+            default -> {}
+         }
+      }
       if (var2 instanceof Player && this.waiting((Player)var2)) {
          var1.setCancelled(true);
       }

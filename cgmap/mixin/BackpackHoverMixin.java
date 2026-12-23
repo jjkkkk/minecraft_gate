@@ -17,6 +17,11 @@ abstract class BackpackHoverMixin {
 
    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
    private void charactermap$openHoveredBackpack(KeyEvent var1, CallbackInfoReturnable<Boolean> var2) {
+      var mc=net.minecraft.client.Minecraft.getInstance();
+      if(hoveredSlot!=null&&mc.player!=null&&hoveredSlot.container==mc.player.getInventory()
+         &&mc.options.keyDrop.matches(var1)&&cgmap.PackState.locked(hoveredSlot.getContainerSlot())){
+         var2.setReturnValue(true);return;
+      }
       if (BackpackKey.openHovered(var1, this.hoveredSlot)) {
          var2.setReturnValue(true);
       }

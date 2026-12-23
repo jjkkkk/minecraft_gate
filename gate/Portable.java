@@ -141,7 +141,7 @@ final class Portable implements Listener {
             }
             var view=new View(p,slot,x,ro);
             p.openInventory(view.inv);
-            if(p.getOpenInventory().getTopInventory()==view.inv)active.add(p.getUniqueId());
+            if(p.getOpenInventory().getTopInventory()==view.inv){active.add(p.getUniqueId());bags.markSlot(p,slot);}
         }catch(Exception|LinkageError ex){
             gate.getLogger().warning("셜커 열기 중단 "+ex);
             p.sendMessage("셜커 보호 잠금 · 원본 데이터와 백업을 확인해 주세요.");
@@ -155,8 +155,21 @@ final class Portable implements Listener {
             pending.remove(p.getUniqueId());
             if(!p.isOnline()||!gate.live.containsKey(p.getUniqueId())||p.getOpenInventory().getTopInventory()!=current||
                 !p.getItemOnCursor().isEmpty()||!before.equals(p.getInventory().getItem(slot)))return;
-            if(box(before))open(p,slot,ro);else bags.openItem(p,slot);
+            switchTo(p,current,slot,before,ro);
         });
+    }
+    private void switchTo(Player p,org.bukkit.inventory.Inventory current,int slot,ItemStack before,boolean ro){
+        if(p.getGameMode()!=GameMode.SURVIVAL||p.getOpenInventory().getTopInventory()!=current||
+           !p.getItemOnCursor().isEmpty()||!before.equals(p.getInventory().getItem(slot)))return;
+        if(current.getHolder() instanceof View v){
+            if(v.slot==slot||!v.preview&&!v.valid(p))return;
+            v.commit(p);
+            if(!v.preview&&!v.valid(p))return;
+            p.closeInventory();
+            if(active.contains(p.getUniqueId())||p.getOpenInventory().getTopInventory().getType()!=InventoryType.CRAFTING)return;
+        }else if(!bags.closeForSwitch(p,current,before))return;
+        if(!p.getItemOnCursor().isEmpty()||!before.equals(p.getInventory().getItem(slot)))return;
+        if(box(before))open(p,slot,ro);else bags.openItem(p,slot);
     }
     boolean banned(ItemStack x){
         if(x==null||x.isEmpty())return false;
@@ -167,6 +180,13 @@ final class Portable implements Listener {
     @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)
     public void click(InventoryClickEvent e){
         if(!(e.getWhoClicked() instanceof Player p))return;
+        if(e.getClickedInventory()==p.getInventory()&&e.getCursor().isEmpty()&&gate.live.containsKey(p.getUniqueId())
+            &&p.getGameMode()==GameMode.SURVIVAL&&(e.getSlot()<36||e.getSlot()==40)){
+            var x=e.getCurrentItem();
+            if(e.getClick()==ClickType.RIGHT&&(box(x)||bags.isPack(x))||e.getClick()==ClickType.SHIFT_RIGHT&&box(x)){
+                e.setCancelled(true);request(p,e.getSlot(),e.isShiftClick());return;
+            }
+        }
         if(e.getInventory().getHolder() instanceof View v){
             if(v.preview||!v.valid(p)||p.getGameMode()!=GameMode.SURVIVAL||e.getClickedInventory()==p.getInventory()&&e.getSlot()==v.slot
                 ||e.getClick()!=ClickType.LEFT&&e.getClick()!=ClickType.RIGHT&&e.getClick()!=ClickType.SHIFT_LEFT
@@ -175,12 +195,6 @@ final class Portable implements Listener {
             }
             Bukkit.getScheduler().runTask(gate,()->{if(p.getOpenInventory().getTopInventory()==v.inv)v.commit(p);});
             return;
-        }
-        if(e.getClickedInventory()!=p.getInventory()||!e.getCursor().isEmpty()||!gate.live.containsKey(p.getUniqueId())||
-           p.getGameMode()!=GameMode.SURVIVAL||e.getSlot()>35&&e.getSlot()!=40)return;
-        var x=e.getCurrentItem();
-        if(e.getClick()==ClickType.RIGHT&&(box(x)||bags.isPack(x))||e.getClick()==ClickType.SHIFT_RIGHT&&box(x)){
-            e.setCancelled(true);request(p,e.getSlot(),e.isShiftClick());
         }
     }
     @EventHandler(ignoreCancelled=true) public void command(PlayerCommandPreprocessEvent e){

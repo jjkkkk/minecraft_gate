@@ -4,9 +4,9 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 build = Path('.build')
 for module, packages, path in [
-    ('gate', ['gate'], 'server/plugins/CharacterGate-2.11.0.jar'),
+    ('gate', ['gate'], 'server/plugins/CharacterGate-2.12.0.jar'),
     ('enchants', ['dev','addon'], 'server/plugins/CustomEnchants-2.1.2-ko.12.jar'),
-    ('client', ['cgmap','cafe'], 'client/mods/CharacterMap-Fabric-26.2-1.10.0.jar')
+    ('client', ['cgmap','cafe'], 'client/mods/CharacterMap-Fabric-26.2-1.11.0.jar')
 ]:
     target = build / 'dist' / path
     target.parent.mkdir(parents=True, exist_ok=True)

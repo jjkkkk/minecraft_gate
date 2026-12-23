@@ -6,6 +6,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.component.DataComponents;
 public final class PackState{
+ private static java.lang.ref.WeakReference<Object> marked=new java.lang.ref.WeakReference<>(null);
+ public static int slot;
+ public static void mark(int index){slot=index;marked=new java.lang.ref.WeakReference<>(net.minecraft.client.Minecraft.getInstance().gui.screen());}
+ public static boolean selected(Object screen,int index){return marked.get()==screen&&index==slot;}
+ public static boolean locked(int k){return active&&k>=0&&k<36&&(locks&(1L<<k))!=0;}
  public static boolean active;
  public static long locks;
  public static int mining;

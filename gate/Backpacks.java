@@ -1030,6 +1030,17 @@ implements Listener {
         }
     }
 
+    void markSlot(Player p,int slot){
+        if(wide.contains(p.getUniqueId()))send(p,"slot212",slot);
+    }
+    boolean closeForSwitch(Player p,Inventory top,ItemStack target){
+        if(!(top.getHolder() instanceof Bag b))return true;
+        var to=pack(target);
+        if(b.inventory!=top||b.editing>=0||to!=null&&b.pack.id.equals(to.id))return false;
+        p.closeInventory(); // close handler only releases the id after a successful write
+        return !open.contains(b.pack.id)&&p.getOpenInventory().getTopInventory().getType()==org.bukkit.event.inventory.InventoryType.CRAFTING;
+    }
+
     void openItem(Player player, int n) {
         if(Portable.box(player.getInventory().getItem(n))){portable.open(player,n,false);return;}
         PlayerInventory playerInventory = player.getInventory();
@@ -1037,7 +1048,9 @@ implements Listener {
         if (pack == null) {
             return;
         }
-        this.show(player, this.identify(playerInventory, n, pack), null);
+        var identified=this.identify(playerInventory,n,pack);
+        this.show(player, identified, null);
+        if(player.getOpenInventory().getTopInventory().getHolder() instanceof Bag b && b.pack.id.equals(identified.id)) markSlot(player,n);
     }
 
     /*

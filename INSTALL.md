@@ -1,8 +1,8 @@
-# CharacterGate 2.11.0 설치
+# CharacterGate 2.12.0 설치
 서버와 게임을 종료하고 기존 JAR, 월드와 plugins 데이터 폴더를 함께 백업한다.
 Paper 26.2의 plugins에 server/plugins 두 파일을, Fabric 26.2의 mods에 client/mods 한 파일을 넣고 각각 이전 버전 JAR을 제거한다. 기존 의존성과 설정은 유지한다. 복구 시 서버를 종료하고 같은 시점 백업을 함께 복원한다.
 
-E에서 Alt+좌클릭으로 칸을 고정한다. 상자와 B 배낭에서 초록 ↑는 넣기, 빨강 ↓는 꺼내기다. 기본은 같은 종류, Shift는 전체다. Shift+좌클릭 드래그로 여러 칸을 이동한다. 장착 모듈은 Alt+우클릭으로 전환하고 우클릭으로 설정한다. OP는 /게이트진단 으로 진단 ZIP을 만든다.
+E에서 Alt+좌클릭으로 칸을 고정한다. 잠긴 칸은 인벤토리에서나 닫은 뒤에나 Q와 Ctrl+Q로 버릴 수 없다. 해제하려면 다시 Alt+좌클릭한다. 상자와 B 배낭에서 초록 ↑는 넣기, 빨강 ↓는 꺼내기다. 기본은 같은 종류, Shift는 전체다. Shift+좌클릭 드래그로 여러 칸을 이동한다. 장착 모듈은 Alt+우클릭으로 전환하고 우클릭으로 설정한다. OP는 /게이트진단 으로 진단 ZIP을 만든다.
 
 ## 자동 설치·업데이트·복구
 
@@ -11,8 +11,8 @@ Python 3.11 이상에서 설치 ZIP 안의 manage.py를 대상 폴더 밖으로 
 아래에서 서버와 클라이언트는 각자 필요한 한 줄만 실행한다. Windows에서는 python3 대신 py -3을 사용할 수 있다.
 
 ```sh
-python3 manage.py server "/경로/서버" CharacterGate-2.11.0-Paper26.2.zip --stopped
-python3 manage.py client "/경로/게임" CharacterGate-2.11.0-Paper26.2.zip --stopped
+python3 manage.py server "/경로/서버" CharacterGate-2.12.0-Paper26.2.zip --stopped
+python3 manage.py client "/경로/게임" CharacterGate-2.12.0-Paper26.2.zip --stopped
 python3 manage.py backup "/경로/서버" --stopped
 python3 manage.py restore "/경로/서버" "/경로/.서버.cg-backups/snapshot-번호" --stopped
 ```
@@ -24,7 +24,7 @@ python3 manage.py restore "/경로/서버" "/경로/.서버.cg-backups/snapshot-
 
 ## 기본 사용법과 주의사항
 
-- 서버 CharacterGate 2.11.0과 CustomEnchants 2.1.2-ko.12, 클라이언트 CharacterMap 1.10.0을 함께 갱신한다. 기존 클라이언트는 새 모듈 위치와 수량을 인식하지 못한다.
+- 서버 CharacterGate 2.12.0과 CustomEnchants 2.1.2-ko.12, 클라이언트 CharacterMap 1.11.0을 함께 갱신한다. 기존 클라이언트는 새 모듈 위치와 수량을 인식하지 못한다.
 - 업그레이드 전에 전체 백업 필수. 대용량 수량은 배낭 파일의 counts에 따로 저장한다. 이전 버전으로 돌아갈 때는 반드시 이전 데이터와 JAR을 함께 복원한다. 기존 JAR만 되돌리면 수량이 사라질 수 있다.
 - 기본 대용량 모듈은 위쪽 책·상자·책, 중앙 레드스톤 가루, 아래 중앙 철 주괴. 나머지는 비운다. 모듈 강화 키트로 단계별 강화한다. 기본·구리·철·금·다이아몬드·네더라이트는 각각 1·2·3·4·6·8배다. 최대 수량 1인 아이템은 제외한다. 배낭당 하나만 장착한다.
 - Shift 이동 또는 넣기 버튼으로 합치고, 초과 묶음을 클릭하면 일반 묶음 한도까지 꺼낸다. 대용량 해제 시 남는 수량을 자동으로 분배한다. 공간이 부족하면 해제를 취소한다.
@@ -41,9 +41,14 @@ python3 manage.py restore "/경로/서버" "/경로/.서버.cg-backups/snapshot-
 - CharacterMap에서 주변 32블록 내 최대 400개를 시각화한다. 주 손에 지팡이를 들면 투명 광원도 보인다. 지형의 실제 빛 색은 바닐라와 동일하다. 모드가 없어도 광량은 적용된다.
 - REI에서 별빛 지팡이 R로 제작, U로 충전과 염색 예시를 확인한다. 실제 충전량과 색상은 제작대 결과에서 확인한다. 내부 ID는 Paper PDC에 저장하며 마인크래프트 레지스트리는 유지한다.
 
-## 2.11.0 업데이트
+## 2.12.0 업데이트
 
-- Paper 26.2에 CharacterGate 2.11.0과 CustomEnchants 2.1.2-ko.12, 클라이언트 Fabric 26.2에 CharacterMap 1.10.0을 사용한다. JourneyMap 6.0.12로 빌드했다. REI 26.2.820은 선택이다.
+- 배낭의 모듈 띠 오른쪽에서 접기와 펼치기를 전환한다. 접어도 기능은 유지된다. 설정 화면에서는 도구가 자동으로 나타난다.
+- 배낭이나 휴대용 셜커를 연 채 커서를 비우고 소지품의 다른 배낭 또는 셜커를 우클릭한다. 초록 테두리는 현재 열린 아이템이다. Shift+셜커 우클릭은 Ax 원본 읽기 전용이다.
+- 전체 지도에서 표식에 마우스를 올려 상세 정보 및 서버가 전송한 지역 경계를 본다. 숫자 묶음은 클릭하면 확대된다. 이름 표시는 서버 통합 설정에서 조정한다.
+
+
+- Paper 26.2에 CharacterGate 2.12.0과 CustomEnchants 2.1.2-ko.12, 클라이언트 Fabric 26.2에 CharacterMap 1.11.0을 사용한다. JourneyMap 6.0.12로 빌드했다. REI 26.2.820은 선택이다.
 - 기존 AxShulkers 사용자는 서버를 완전히 종료한 뒤 월드, 플레이어 데이터, AxShulkers 플러그인·설정·DB와 CharacterGate 폴더를 같은 시점에 백업한다. 기존 DB 형식과 nbt-tag를 유지한다. 검증한 AxShulkers 버전은 1.25.0이다. 운영 전 복사한 테스트 서버에서 확인한다. AxShulkers는 ZIP에 포함하지 않는다. 기존 데이터를 다 옮기기 전 플러그인을 삭제하거나 clear를 실행하지 않는다.
 - 생존 모드에서 소지품의 배낭·셜커 위에 B 또는 빈 커서 우클릭으로 연다. 주 손에 들고 우클릭하면 열리고, 웅크리고 블록을 우클릭하면 설치된다. Ax 셜커는 설치 전 먼저 열어 이전한다. 셜커 위 Shift 우클릭은 원본을 읽기 전용으로 표시한다. 정렬·이동 버튼과 Shift 좌클릭 드래그를 지원한다.
 - 기존 Ax UUID가 있으면 DB와 캐시를 확인하고 최초 열기 때 27칸, 이름과 색을 유지해 실물 셜커로 옮긴다. 빈 아이템 내부와 DB 내용이 다르면 DB를 사용한다. 비어 있지 않은 내용이 일치하지 않거나 이미 처리한 UUID면 이전을 중단한다. Ax DB는 수정하지 않는다. 저장된 원본은 변환 당시 기록으로만 사용한다.
