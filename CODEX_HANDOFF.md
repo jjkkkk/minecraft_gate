@@ -1,7 +1,7 @@
 # CharacterGate 인수인계
 
-## 미배포 · CharacterMap 지도 수정
-fix/atlas-boundaries · 2.12.1-beta.1 기반 클라이언트 수정. JDK 25 클라이언트 빌드 및 tests/cgmap/AtlasCheck.java 통과. 전체 지도와 미니맵 경계, 유적 핀 및 호버는 게임에서 확인 필요. 다음 베타 배포 대기.
+## 2.12.1-beta.2 · CharacterMap 1.11.1-beta.2 지도 수정
+fix/atlas-boundaries · 2.12.1-beta.1 기반 클라이언트 수정. JDK 25 클라이언트 빌드 및 tests/cgmap/AtlasCheck.java 통과. 전체 지도와 미니맵 경계, 유적 핀 및 호버는 게임에서 확인 필요. 베타 게시 승인. 정식 배포는 실사용 확인 후 대기.
 
 ## 2.12.1-beta.1 · fix/shulker-right-click · #12 B2
 Gate 2.12.1-beta.1과 Map 1.11.1-beta.1을 함께 사용한다. f696b4f에 셜커 전환 경로와 회귀 검사 추가. 검증 내역은 CHANGELOG.md 참고. 베타만 승인, 실사용 확인 및 최종 배포 대기.
