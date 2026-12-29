@@ -144,7 +144,6 @@ public final class TravelView {
         if(x>=0&&y>=0&&x<view.width&&y<view.height)pins.add(x,y,p);
     }
     public static void draw(Fullscreen view, MapRenderer renderer, GuiGraphicsExtractor g, int mx, int my) {
-        AtlasView.hovered=null;
         if(view!=screen&&AtlasView.sites.isEmpty())return;
         var font=Minecraft.getInstance().font;
         if(view==screen){
@@ -180,7 +179,6 @@ public final class TravelView {
             }
             String name=p.name;
             if(over){
-                for(var site:AtlasView.sites)if(site.id()==p.id){AtlasView.hovered=site.outline();break;}
                 if(labels!=0)g.setTooltipForNextFrame(net.minecraft.network.chat.Component.literal(p.name+" · "+p.state+(p.access.isEmpty()?"":" · "+p.access)),mx,my);
             }else if(labels==2){int suffix=name.indexOf(" [");if(suffix>=0)name=name.substring(0,suffix);g.text(font,name,Math.max(2,Math.min(view.width-font.width(name)-2,x+7)),Math.max(2,y-4),-1,true);}
         }

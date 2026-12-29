@@ -1,6 +1,6 @@
 package cgmap;
 
-import net.minecraft.client.Minecraft;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
@@ -40,19 +40,18 @@ public final class AtlasView implements IClientPlugin {
    static String key = "";
    static final List<JsonArray> rows = new ArrayList<>();
    static boolean ready;
-   record Site(int id,String name,String dimension,int x,int z,String state,PolygonOverlay outline){}
+   record Site(int id,String name,String dimension,int x,int z,String state){}
    static final List<Site> sites=new ArrayList<>();
-   static PolygonOverlay hovered,shown;
+   static final List<PolygonOverlay> outlines = new ArrayList<>();
    public static boolean replaces(ClientWaypointImpl point){
       return !sites.isEmpty()&&ID.equals(point.getModId())&&ruins.contains(point.getGuid());
    }
-   static void updateOutline(Minecraft mc)throws Exception{
-      if(!(mc.gui.screen() instanceof journeymap.client.ui.fullscreen.Fullscreen))hovered=null;
-      if(shown!=hovered){
-         if(shown!=null)api.remove(shown);
-         shown=null;
-         if(hovered!=null){api.show(hovered);shown=hovered;}
-      }
+   static Site readSite(JsonArray row) {
+      // Gate Atlas.area / owned: center XYZ, altar XZ, status
+      if (row.size() < 12) return null;
+      return new Site(Integer.parseInt(row.get(2).getAsString().substring(4)),
+         row.get(3).getAsString(), row.get(4).getAsString(),
+         row.get(9).getAsInt(), row.get(10).getAsInt(), row.get(11).getAsString());
    }
 
    public String getModId() {
@@ -84,7 +83,8 @@ public final class AtlasView implements IClientPlugin {
       regionName = "";
       FogHint.clear();
       ruins.clear();
-      sites.clear();hovered=shown=null;
+      sites.clear();
+      outlines.clear();
       if (api != null) {
          api.removeAll("charactermap", DisplayType.Polygon);
       }
@@ -146,10 +146,9 @@ public final class AtlasView implements IClientPlugin {
                }
 
                PolygonOverlay var9 = boundary(var3, var8, var7);
-               if(var3.size()>=13){
-                  int id=Integer.parseInt(var6.substring(4));
-                  sites.add(new Site(id,var7,var8,var3.get(10).getAsInt(),var3.get(11).getAsInt(),var3.get(12).getAsString(),var9));
-               }
+               outlines.add(var9);
+               Site site = readSite(var3);
+               if (site != null) sites.add(site);
             }
          }
 
@@ -160,6 +159,7 @@ public final class AtlasView implements IClientPlugin {
          }
 
          ready = false;
+         for (var outline : outlines) api.show(outline);
       }
    }
 
@@ -180,7 +180,7 @@ public final class AtlasView implements IClientPlugin {
          new MapPolygon(var3)
       );
       var7.setLabel("");
-      var7.setActiveUIs(new UI[]{UI.Fullscreen});
+      var7.setActiveUIs(new UI[]{UI.Fullscreen, UI.Minimap});
       return var7;
    }
 }

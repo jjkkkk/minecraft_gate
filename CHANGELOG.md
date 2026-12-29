@@ -1,5 +1,8 @@
 # 변경 기록
 
+## 미배포 · CharacterMap 지도 수정
+전체 지도·미니맵 노란 구역 경계 상시 표시와 전체 지도 유적 핀 복구. 이동석 이름 설정 유지.
+
 ## CharacterGate 2.12.1-beta.1 · 휴대용 셜커 전환 테스트
 - 휴대용 셜커에서 다른 셜커 또는 배낭을 우클릭할 때 전환 요청을 따로 처리한다. #12 B2 관련 수정이며 OP 어그로 기능은 제외했다.
 - 서버와 게임을 종료하고 백업한 뒤 Paper 26.2 plugins의 Gate와 Fabric 26.2 mods의 CharacterMap을 함께 교체한다. CustomEnchants 2.1.2-ko.12는 변경 없음.

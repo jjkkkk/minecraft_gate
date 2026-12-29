@@ -51,8 +51,12 @@ final class Nearby {
       return var7;
    }
 
+   private static int outlineTicks;
    static void tick(Minecraft mc) throws Exception {
-      if(AtlasView.api!=null)AtlasView.updateOutline(mc);
+      if (AtlasView.api == null || ++outlineTicks % 20 != 0) return;
+      for (var outline : AtlasView.outlines) {
+         if (!AtlasView.api.exists(outline)) AtlasView.api.show(outline);
+      }
    }
 
    static void register() {
